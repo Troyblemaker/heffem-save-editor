@@ -1,0 +1,42 @@
+# Real local saves & backups (NEVER commit)
+fixtures/sandbox/
+_editor_backups/
+*.fm
+*.bak
+*.json.gz
+*.tmp
+parties.txt
+pins.txt
+
+# Keep synthetic test fixtures tracked
+!fixtures/synthetic/
+!fixtures/synthetic/**/*.json
+!fixtures/synthetic/**/*.json.bak
+!fixtures/synthetic/**/*.json.gz
+!fixtures/synthetic/**/pins.txt
+!fixtures/synthetic/parties.txt
+
+# Mod binaries / extracted dumps
+*.dll
+*.exe
+*.msi
+*.nsis
+heffem_*dump*.txt
+heffem_part2*.txt
+heffem_roles_dump.txt
+
+# Node / Vite / React
+node_modules/
+dist/
+.vite/
+*.log
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

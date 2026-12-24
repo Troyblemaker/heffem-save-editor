@@ -1,0 +1,4 @@
+Academy	h:DEADBEEF	on	2026-12-21 19:00
+Academy	tag:00-00-00-00-01	on	2026-12-21 19:00
+Direction	h:DEADBEEF	on	2026-12-21 19:00
+Direction	tag:00-00-00-00-01	on	2026-12-21 19:00

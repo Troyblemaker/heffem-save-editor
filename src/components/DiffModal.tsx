@@ -1,0 +1,300 @@
+import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, CheckCircle2, FileCode2, ShieldAlert, X } from "lucide-react";
+import { applyPatches, checkFmRunning, previewPatches } from "@/api/tauri";
+import type {
+  ApplyPatchesResponse,
+  FmStatus,
+  ModKind,
+  PatchOp,
+  PreviewPatchesResponse,
+  SyncMode,
+} from "@/types/ipc";
+import { formatValueCompact } from "@/utils/safeJson";
+
+const SYNC_MODES: readonly { value: SyncMode; label: string; desc: string }[] = [
+  {
+    value: "LatestAndPinned",
+    label: "Latest + Highest Pinned (Recommended)",
+    desc: "Patches tag.json, .bak, highest-seq .json.gz, and highest pinned seq in pins.txt (preserves mtimes).",
+  },
+  {
+    value: "ActiveDayAndPinned",
+    label: "Active Day + Highest Pinned",
+    desc: "Patches tag.json, .bak, all .json.gz on the active day stamp, plus highest pinned seq.",
+  },
+  {
+    value: "MainAndBakOnly",
+    label: "Main JSON & .bak Only",
+    desc: "Skips hist-*.json.gz checkpoints. Use only if you will not reload an existing .fm save.",
+  },
+];
+
+export function DiffModal({
+  open,
+  modKind,
+  tag,
+  expectedSha256,
+  ops,
+  onClose,
+  onApplied,
+}: {
+  open: boolean;
+  modKind: ModKind;
+  tag: string;
+  expectedSha256: string;
+  ops: PatchOp[];
+  onClose: () => void;
+  onApplied: (result: ApplyPatchesResponse) => void;
+}) {
+  const [syncMode, setSyncMode] = useState<SyncMode>("LatestAndPinned");
+  const [preview, setPreview] = useState<PreviewPatchesResponse | null>(null);
+  const [fmStatus, setFmStatus] = useState<FmStatus | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const runPreview = useCallback(async () => {
+    if (!open || ops.length === 0) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const [fm, prev] = await Promise.all([
+        checkFmRunning(),
+        previewPatches({
+          mod_kind: modKind,
+          tag,
+          expected_sha256: expectedSha256,
+          ops,
+          sync_mode: syncMode,
+        }),
+      ]);
+      setFmStatus(fm);
+      setPreview(prev);
+    } catch (err) {
+      setError(formatError(err));
+      setPreview(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [open, modKind, tag, expectedSha256, ops, syncMode]);
+
+  useEffect(() => {
+    void runPreview();
+  }, [runPreview]);
+
+  if (!open) return null;
+
+  const handleApply = async () => {
+    setApplying(true);
+    setError(null);
+    try {
+      const fm = await checkFmRunning();
+      setFmStatus(fm);
+      if (fm.running) {
+        setError(
+          `Football Manager 27 (fm.exe) is running (PID ${fm.pids.join(", ")}). Close FM27 first.`,
+        );
+        return;
+      }
+      const res = await applyPatches({
+        mod_kind: modKind,
+        tag,
+        expected_sha256: expectedSha256,
+        ops,
+        sync_mode: syncMode,
+      });
+      onApplied(res);
+    } catch (err) {
+      setError(formatError(err));
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Review and apply staged patches"
+    >
+      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col rounded border border-[#262C38] bg-[#161920] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[#262C38] px-5 py-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#E5E7EB]">
+              Review &amp; Apply Patches — {modKind} ({tag})
+            </h2>
+            <p className="font-mono-tabular text-xs text-[#9CA3AF]">
+              SHA-256: {expectedSha256.slice(0, 16)}... · {ops.length} patch op(s)
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded p-1 text-[#9CA3AF] hover:bg-[#1D222C] hover:text-[#E5E7EB]"
+            aria-label="Close diff modal"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          {fmStatus?.running ? (
+            <div className="flex items-start gap-2 rounded border border-[#B83232]/60 bg-[#B83232]/15 px-3.5 py-2.5 text-xs text-[#F2A7A7]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <p className="font-medium">FM27 is running (PID {fmStatus.pids.join(", ")})</p>
+                <p className="mt-0.5 text-[#F2A7A7]/85">
+                  Writes are blocked while fm.exe is open. Close FM27 and click Re-check.
+                </p>
+              </div>
+            </div>
+          ) : null}
+
+          {error ? (
+            <div className="rounded border border-[#B83232]/60 bg-[#B83232]/15 px-3.5 py-2.5 text-xs text-[#F2A7A7]">
+              {error}
+            </div>
+          ) : null}
+
+          <fieldset className="space-y-1.5">
+            <legend className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              Checkpoint Sync Mode
+            </legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {SYNC_MODES.map((m) => (
+                <label
+                  key={m.value}
+                  className={`flex cursor-pointer flex-col gap-1 rounded border p-2.5 text-xs transition-colors ${
+                    syncMode === m.value
+                      ? "border-[#3B6EA5] bg-[#3B6EA5]/15"
+                      : "border-[#262C38] bg-[#0F1115] hover:border-[#364054]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-medium text-[#E5E7EB]">
+                    <input
+                      type="radio"
+                      name="sync_mode"
+                      checked={syncMode === m.value}
+                      onChange={() => setSyncMode(m.value)}
+                      className="accent-[#3B6EA5]"
+                    />
+                    {m.label}
+                  </div>
+                  <span className="text-[11px] text-[#9CA3AF]">{m.desc}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          {preview?.warnings && preview.warnings.length > 0 ? (
+            <div className="space-y-1 rounded border border-[#B7791F]/60 bg-[#B7791F]/15 px-3.5 py-2.5 text-xs text-[#E3B261]">
+              <div className="flex items-center gap-1.5 font-medium">
+                <AlertTriangle className="h-3.5 w-3.5" />
+                Warnings ({preview.warnings.length})
+              </div>
+              <ul className="list-disc space-y-0.5 pl-4 text-[11px]">
+                {preview.warnings.map((w, idx) => (
+                  <li key={idx}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <div>
+            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              Staged Diffs ({preview?.diffs.length ?? ops.length})
+            </h3>
+            <div className="max-h-64 overflow-auto rounded border border-[#262C38] bg-[#0F1115]">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead className="sticky top-0 border-b border-[#262C38] bg-[#161920] text-[11px] uppercase tracking-wider text-[#9CA3AF]">
+                  <tr>
+                    <th className="px-3 py-2">JSON Pointer</th>
+                    <th className="px-2 py-2">Op</th>
+                    <th className="px-3 py-2">Old</th>
+                    <th className="px-3 py-2">New</th>
+                  </tr>
+                </thead>
+                <tbody className="font-mono-tabular divide-y divide-[#262C38]/60">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={4} className="px-3 py-4 text-center text-[#9CA3AF]">
+                        Running dry-run preview against disk...
+                      </td>
+                    </tr>
+                  ) : preview ? (
+                    preview.diffs.map((d, idx) => (
+                      <tr key={`${d.pointer}-${idx}`} className="hover:bg-[#161920]/70">
+                        <td className="px-3 py-1.5 text-[#E5E7EB]">{d.pointer}</td>
+                        <td className="px-2 py-1.5 uppercase text-[#9CA3AF]">{d.op}</td>
+                        <td className="px-3 py-1.5 text-[#9CA3AF]">
+                          {formatValueCompact(d.old_value)}
+                        </td>
+                        <td className="px-3 py-1.5 text-[#7AC79E]">
+                          {formatValueCompact(d.new_value)}
+                        </td>
+                      </tr>
+                    ))
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {preview ? (
+            <div>
+              <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+                Target Files ({preview.target_files.length}) — Backup Created Automatically First
+              </h3>
+              <ul className="font-mono-tabular space-y-1 rounded border border-[#262C38] bg-[#0F1115] p-2.5 text-[11px] text-[#9CA3AF]">
+                {preview.target_files.map((f) => (
+                  <li key={f} className="flex items-center gap-2 truncate">
+                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#3B6EA5]" />
+                    <span className="truncate">{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-[#262C38] px-5 py-3">
+          <button
+            type="button"
+            onClick={() => void runPreview()}
+            disabled={loading || applying}
+            className="rounded border border-[#262C38] bg-[#1D222C] px-3 py-1.5 text-xs font-medium text-[#E5E7EB] hover:border-[#3B6EA5] disabled:opacity-45"
+          >
+            Re-check
+          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={applying}
+              className="rounded border border-[#262C38] bg-[#1D222C] px-3 py-1.5 text-xs font-medium text-[#9CA3AF] hover:text-[#E5E7EB]"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleApply()}
+              disabled={loading || applying || !preview || Boolean(fmStatus?.running)}
+              className="inline-flex items-center gap-1.5 rounded border border-[#2F855A] bg-[#2F855A] px-3.5 py-1.5 text-xs font-medium text-[#E5E7EB] hover:bg-[#359666] disabled:cursor-not-allowed disabled:border-[#262C38] disabled:bg-[#1D222C] disabled:text-[#9CA3AF]"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              {applying ? "Backing up & Applying..." : "Backup & Apply"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function formatError(err: unknown): string {
+  if (err && typeof err === "object" && "message" in err) {
+    return String((err as { message: unknown }).message);
+  }
+  return String(err);
+}
