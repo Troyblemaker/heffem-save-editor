@@ -1,0 +1,147 @@
+name: Release Windows x64
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release-windows:
+    name: Build & Publish Windows x64 Release
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Rust synthetic engine tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Tauri Windows x64 release bundles
+        run: pnpm tauri build
+
+      - name: Stage release artifacts and SHA256SUMS.txt
+        id: stage
+        run: |
+          $pkg = Get-Content -Raw package.json | ConvertFrom-Json
+          $ver = $pkg.version
+          $tag = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}" } else { "v$ver" }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+          $outDir = "release-assets"
+          New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+
+          $portableDst = Join-Path $outDir "heffem-save-editor_${ver}_x64-portable.exe"
+          Copy-Item -LiteralPath "src-tauri\target\release\heffem-save-editor.exe" -Destination $portableDst -Force
+
+          $nsisSrc = Get-ChildItem -Path "src-tauri\target\release\bundle\nsis" -Filter "*.exe" | Select-Object -First 1
+          if (-not $nsisSrc) { throw "NSIS installer not found" }
+          $nsisDst = Join-Path $outDir "Heffem-Save-Editor_${ver}_x64-setup.exe"
+          Copy-Item -LiteralPath $nsisSrc.FullName -Destination $nsisDst -Force
+
+          $msiSrc = Get-ChildItem -Path "src-tauri\target\release\bundle\msi" -Filter "*.msi" | Select-Object -First 1
+          if (-not $msiSrc) { throw "MSI installer not found" }
+          $msiDst = Join-Path $outDir "Heffem-Save-Editor_${ver}_x64.msi"
+          Copy-Item -LiteralPath $msiSrc.FullName -Destination $msiDst -Force
+
+          $hashLines = @()
+          foreach ($f in @($portableDst, $nsisDst, $msiDst)) {
+            $h = (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant()
+            $name = Split-Path -Leaf $f
+            $hashLines += "$h  $name"
+          }
+          $sumsPath = Join-Path $outDir "SHA256SUMS.txt"
+          [System.IO.File]::WriteAllText($sumsPath, ($hashLines -join "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
+          Get-Content $sumsPath
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            release-assets/*.exe
+            release-assets/*.msi
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ steps.stage.outputs.tag }}"
+          $ver = "${{ steps.stage.outputs.version }}"
+          $sums = (Get-Content -Raw "release-assets\SHA256SUMS.txt").Trim()
+
+          $notes = @"
+          ## Heffem Save Editor $tag (Windows x64)
+
+          Unofficial offline visual save editor for Football Manager 27's **Heffem Academy Manager** (``Academy2``) and **Heffem Front Office** (``Direction``) mods.
+
+          ### Downloads
+          - **Portable (no install):** ``heffem-save-editor_${ver}_x64-portable.exe``
+          - **NSIS Installer:** ``Heffem-Save-Editor_${ver}_x64-setup.exe``
+          - **MSI Installer:** ``Heffem-Save-Editor_${ver}_x64.msi``
+
+          ### SHA-256 Checksums
+          ``````text
+          $sums
+          ``````
+
+          Verify in PowerShell:
+          ``````powershell
+          Get-FileHash .\heffem-save-editor_${ver}_x64-portable.exe -Algorithm SHA256
+          ``````
+
+          ### Safety & SmartScreen Notice
+          - Always close Football Manager 27 (``fm.exe``) before editing saves. Backups are created automatically under ``<HeffemMods>\_editor_backups\``.
+          - These binaries are built directly from this repository by GitHub Actions (with build provenance attestations) and are unsigned, so Windows Defender SmartScreen may show a prompt (**More info -> Run anyway**).
+          "@
+
+          $notesFile = "release-notes.md"
+          [System.IO.File]::WriteAllText($notesFile, $notes, (New-Object System.Text.UTF8Encoding($false)))
+
+          $assets = @(Get-ChildItem -Path "release-assets" -File | Sort-Object Name | ForEach-Object { $_.FullName })
+          if ($assets.Count -eq 0) { throw "No release assets found to upload" }
+
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $assets --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $tag --notes-file $notesFile
+          } else {
+            gh release create $tag $assets `
+              --title "Heffem Save Editor $tag" `
+              --notes-file $notesFile
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -1,0 +1,53 @@
+name: Bug Report
+description: Report a bug, save-loading issue, or UI error in heffem-save-editor
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy reminder:** Do **not** upload personal save files containing private manager names or FMLife IDs. Share anonymized JSON snippets or error text instead.
+
+  - type: input
+    id: app_version
+    attributes:
+      label: Editor Version
+      placeholder: "e.g. v0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: fm_build
+    attributes:
+      label: Football Manager 27 Build & Heffem Mod Version
+      placeholder: "e.g. FM27 27.0.0.2493426 · Heffem Academy v2 / Direction v1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mod_kind
+    attributes:
+      label: Affected Mod
+      options:
+        - Heffem Academy Manager (Academy2)
+        - Heffem Front Office (Direction)
+        - Both / General App
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open career tag ...
+        2. Edit field / run preset ...
+        3. Click Review & Apply ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: error_output
+    attributes:
+      label: Error Message or Schema Warnings
+      placeholder: Paste any error banner text or schema_warnings shown in the UI.

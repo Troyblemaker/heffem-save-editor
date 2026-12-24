@@ -1,0 +1,28 @@
+name: Heffem Mod Update / Schema Change
+description: Report new JSON keys, enum IDs, or Version bumps after a Heffem mod update
+title: "[Mod Update]: "
+labels: ["mod-update"]
+body:
+  - type: dropdown
+    id: mod_kind
+    attributes:
+      label: Mod
+      options:
+        - Heffem Academy Manager (Academy2)
+        - Heffem Front Office (Direction)
+    validations:
+      required: true
+
+  - type: input
+    id: version_warning
+    attributes:
+      label: Schema Version Warning (if shown)
+      placeholder: "e.g. Expected Version 2 for Academy2, found Version 3"
+
+  - type: textarea
+    id: details
+    attributes:
+      label: New Keys / Enum Changes
+      placeholder: List new fields, role IDs, building slugs, or changed behaviors observed after updating the mod.
+    validations:
+      required: true
