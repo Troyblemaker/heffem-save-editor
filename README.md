@@ -7,44 +7,57 @@
 
 Offline Windows x64 visual save editor for Football Manager 27's **Heffem Academy Manager** (`Academy2`) and **Heffem Front Office** (`Direction`) mods by Krysler76.
 
-> **Disclaimer:** Unofficial, open-source (MIT) third-party tool. Not affiliated with Sports Interactive, SEGA, or Krysler76. Modifies Heffem mod JSON save files offline while FM27 is closed and does not alter `.fm` save databases or live game memory.
+> **Disclaimer:** Unofficial, open-source (MIT) third-party tool. Not affiliated with Sports Interactive, SEGA, or Krysler76. Modifies Heffem mod JSON save files offline while Football Manager 27 is closed and does not alter `.fm` save databases or live game memory.
 
-## Description
+## Features (v1.0.0)
 
-`heffem-save-editor` provides a three-tier editing interface with built-in save protection:
+### Tactical Pitch & Chalk Interface
+- Dark, zero-blue-tint **Tactical Pitch & Chalk** theme with high-contrast ochre, turf, and terracotta accents paired with IBM Plex Sans / Mono typography.
+- Streamlined workspace chrome featuring a custom logo and iconography, unified top header bar, slim left section rail, and compact bottom status bar reporting sandbox/live root mode, `fm.exe` status, and dirty patch counts.
 
-- **Detailed Forms (Basic / Advanced):** Structured controls for `Academy2` (Club & Centre, Partner Network, searchable/filterable Kids Grid & Drawer, FMLife Bridge) and `Direction` (Board & Relations, Ownership & Wealth, Buildings & Stadium Works, Staff & Commercial, Partners, Fan Groups & Affiliate Bitmasks).
-- **One-Click Presets:** Batch actions (e.g., max centre, max selected kid with low Controversy, complete active works next month without skipping FM27 hooks) staged into a pre-save `old -> new` diff preview.
-- **Raw Typed JSON Tree:** Virtualized tree editor exposing every remaining key in both mod files while keeping 64-bit integers and unknown future keys intact.
-- **Safety Safeguards:** Refuses writes while `fm.exe` is running, verifies SHA-256 before applying, creates timestamped backups with one-click restore under `_editor_backups/`, and syncs `.json`, `.json.bak`, and `.json.gz` checkpoints while preserving original modification times.
+### Three-Tier Editing Surface
+- **Tier 1 — Detailed Per-Field Forms (Basic / Advanced):** Typed inputs, plain-English labels and tooltips, sliders, checkboxes, and array editors for `Academy2` (Club & Centre, Partner Network, searchable/filterable Kids Grid & Drawer, Families & FMLife Bridge) and `Direction` (Board & Relations, Ownership & Wealth, Buildings & Stadium Works, Staff & Commercial, Partners, Fan Groups & Affiliate Bitmasks).
+- **Tier 2 — One-Click Presets:** Batch macros (e.g., max centre, max selected kid with low Controversy, complete active works next month without skipping FM27 hooks) staged through the shared dirty `PatchOp` queue and pre-save `old -> new` diff preview.
+- **Tier 3 — Raw Typed JSON Tree:** Virtualized, collapsible tree exposing every remaining key in both mod files (logs, caches, and future mod keys), marked with caution badges where values are derived or FM27-committed, while protecting 64-bit integers.
+
+## Safety Guarantees
+
+- **Process Guard:** Refuses writes and restores while `fm.exe` is running.
+- **Lossless Patch-Op Engine:** Sends ordered RFC 6901 `PatchOp` mutations (`set`, `remove`, `push`) from the UI to Rust rather than round-tripping full documents through JavaScript, preserving key order, unknown keys, and untouched 64-bit integers beyond `2^53 - 1`.
+- **Optimistic Concurrency Check:** Verifies the SHA-256 hash of `tag-<HEX>.json` loaded at session start before applying patches so external changes are never silently overwritten.
+- **Mandatory Backups & Restore:** Creates timestamped snapshots of `tag-<HEX>.json`, `tag-<HEX>.json.bak`, and `hist-<HEX>\` under `<HeffemMods>\_editor_backups\` before every apply, with one-click restore in the UI.
+- **Checkpoint Sync & Atomic Writes:** Re-parses serialized JSON before atomic `.tmp` + rename replacement and syncs `tag-<HEX>.json`, `tag-<HEX>.json.bak`, and target `hist-<HEX>\*.json.gz` snapshots (default: highest-seq + highest-seq pinned in `pins.txt`) while preserving original modification times.
 
 ## Installation
 
 ### Option 1: Prebuilt Windows x64 Release
-1. Download the latest release from [GitHub Releases](https://github.com/Troyblemaker/heffem-save-editor/releases):
-   - **Installer:** `Heffem Save Editor_<version>_x64-setup.exe` (NSIS) or `Heffem Save Editor_<version>_x64_en-US.msi` (MSI)
-   - **Portable:** `heffem-save-editor.exe` (no installation required)
-2. Close Football Manager 27 (`fm.exe`) before running the editor.
+1. Download the latest `v1.0.0` installer from [GitHub Releases](https://github.com/Troyblemaker/heffem-save-editor/releases):
+   - **NSIS Installer:** `Heffem Save Editor_1.0.0_x64-setup.exe`
+   - **MSI Installer:** `Heffem Save Editor_1.0.0_x64_en-US.msi`
+2. Close Football Manager 27 (`fm.exe`) before running the editor or applying changes.
 
-> **Windows SmartScreen Note:** Unsigned executables downloaded from GitHub Releases may trigger a Windows Defender SmartScreen warning. Click **More info -> Run anyway** after verifying the release SHA-256 checksum, or build from source below.
+> **Windows SmartScreen Notice:** Prebuilt installers downloaded from GitHub Releases are unsigned and may trigger a Windows Defender SmartScreen warning. Click **More info -> Run anyway** only if you trust the release source, or build from source below.
 
 ### Option 2: Build From Source (Windows x64)
 
 **Prerequisites:**
-- [Node.js](https://nodejs.org/) 20+ and [pnpm](https://pnpm.io/)
-- [Rust](https://www.rust-lang.org/tools/install) (`x86_64-pc-windows-msvc`)
+- [Node.js](https://nodejs.org/) 22+ and [pnpm](https://pnpm.io/) 10+
+- [Rust](https://www.rust-lang.org/tools/install) stable (`x86_64-pc-windows-msvc`)
 - Visual Studio 2022 Build Tools (Desktop development with C++) and Windows 10/11 SDK
 
 ```powershell
 git clone https://github.com/Troyblemaker/heffem-save-editor.git
 cd heffem-save-editor
-pnpm install
+pnpm install --frozen-lockfile
+pnpm build
+cargo test --manifest-path src-tauri/Cargo.toml
 pnpm tauri build
 ```
 
-Built binaries are written to:
-- Portable `.exe`: `src-tauri\target\release\heffem-save-editor.exe`
-- Installers: `src-tauri\target\release\bundle\nsis\` and `src-tauri\target\release\bundle\msi\`
+Built outputs are written to:
+- NSIS installer: `src-tauri\target\release\bundle\nsis\`
+- MSI installer: `src-tauri\target\release\bundle\msi\`
+- Local portable executable: `src-tauri\target\release\heffem-save-editor.exe`
 
 ## License
 
