@@ -2,9 +2,10 @@ import { DIRECTION_ENUMS } from "@/data/enums";
 import { DIRECTION_FIELD_META, humanizeKey } from "@/data/fieldMeta";
 import {
   FieldRow,
+  LedgerGrid,
   NumberInput,
   RecordNumberGrid,
-  SectionCard,
+  SectionBlock,
   SliderInput,
   TextInput,
   ToggleInput,
@@ -93,12 +94,12 @@ export function BoardRelationsTab({
   const boardAttrMeta = metaOf("BoardAttrs");
 
   return (
-    <div className="space-y-4">
-      <SectionCard
+    <div className="space-y-7">
+      <SectionBlock
         title="Relations & Club Atmosphere"
         description="Standing with the board, local community, supporters, federation, and matchday atmosphere."
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <LedgerGrid columns={2}>
           {RELATION_FIELDS.map((field) => {
             const p = ptr(field);
             const meta = metaOf(field);
@@ -135,14 +136,14 @@ export function BoardRelationsTab({
               onChange={(v) => setVal(ptr("InCrisis"), v)}
             />
           </FieldRow>
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
-      <SectionCard
+      <SectionBlock
         title="Front Office Options"
         description={`Global pricing multiplier (${DIRECTION_ENUMS.limits.prices_min_pct}–${DIRECTION_ENUMS.limits.prices_max_pct}%) and active Front Office sub-modules.`}
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <LedgerGrid columns={2}>
           <FieldRow
             label={pricesMeta.label}
             tooltip={pricesMeta.tooltip}
@@ -174,34 +175,39 @@ export function BoardRelationsTab({
               onChange={(v) => setVal(optPtr("SatLoanMax"), v)}
             />
           </FieldRow>
-        </div>
+        </LedgerGrid>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-          {MODULE_TOGGLES.map((key) => {
-            const p = optPtr(key);
-            const meta = metaOf(`Opt.${key}`);
-            return (
-              <FieldRow
-                key={key}
-                label={meta.label}
-                tooltip={meta.tooltip}
-                dirty={dirty.isDirty(p)}
-                onRevert={() => dirty.revertPointer(p)}
-              >
-                <ToggleInput
-                  checked={asBool(getVal(p), false)}
-                  onChange={(v) => setVal(p, v)}
-                />
-              </FieldRow>
-            );
-          })}
+        <div className="mt-5">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+            Sub-Modules
+          </p>
+          <LedgerGrid columns={2}>
+            {MODULE_TOGGLES.map((key) => {
+              const p = optPtr(key);
+              const meta = metaOf(`Opt.${key}`);
+              return (
+                <FieldRow
+                  key={key}
+                  label={meta.label}
+                  tooltip={meta.tooltip}
+                  dirty={dirty.isDirty(p)}
+                  onRevert={() => dirty.revertPointer(p)}
+                >
+                  <ToggleInput
+                    checked={asBool(getVal(p), false)}
+                    onChange={(v) => setVal(p, v)}
+                  />
+                </FieldRow>
+              );
+            })}
+          </LedgerGrid>
         </div>
-      </SectionCard>
+      </SectionBlock>
 
       {mode === "advanced" ? (
         <>
-          <SectionCard title="Board Profile, Attendance & Ticket Pricing">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SectionBlock title="Board Profile, Attendance & Ticket Pricing">
+            <LedgerGrid columns={2}>
               {PRICING_FIELDS.map((field) => {
                 const p = ptr(field);
                 const meta = metaOf(field);
@@ -246,7 +252,7 @@ export function BoardRelationsTab({
                   onChange={(v) => setVal(ptr("LastChairSelling"), v)}
                 />
               </FieldRow>
-            </div>
+            </LedgerGrid>
 
             {(
               [
@@ -255,15 +261,18 @@ export function BoardRelationsTab({
               ] as const
             ).map(([name, heading, attrMeta, arr]) =>
               arr.length > 0 ? (
-                <div key={name} className="mt-4">
-                  <p className="mb-2 text-xs font-medium text-[#9CA3AF]">{heading}</p>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div key={name} className="mt-5">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+                    {heading}
+                  </p>
+                  <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4">
                     {arr.map((v, idx) => {
                       const p = ptr(name, idx);
                       const itemLabel = `${attrMeta.label} ${idx + 1}`;
                       return (
                         <FieldRow
                           key={idx}
+                          layout="stacked"
                           label={itemLabel}
                           tooltip={attrMeta.tooltip}
                           dirty={dirty.isDirty(p)}
@@ -281,9 +290,9 @@ export function BoardRelationsTab({
                 </div>
               ) : null,
             )}
-          </SectionCard>
+          </SectionBlock>
 
-          <SectionCard
+          <SectionBlock
             title="Board Request Cooldowns"
             description="Last season year each board request was used. Lowering a year clears its cooldown."
           >
@@ -297,9 +306,9 @@ export function BoardRelationsTab({
               onRevert={(p) => dirty.revertPointer(p)}
               isDirty={(p) => dirty.isDirty(p)}
             />
-          </SectionCard>
+          </SectionBlock>
 
-          <SectionCard
+          <SectionBlock
             title="Goodwill Gesture Cooldowns"
             description="Last season year each community or supporter gesture was performed."
           >
@@ -313,7 +322,7 @@ export function BoardRelationsTab({
               onRevert={(p) => dirty.revertPointer(p)}
               isDirty={(p) => dirty.isDirty(p)}
             />
-          </SectionCard>
+          </SectionBlock>
         </>
       ) : null}
     </div>

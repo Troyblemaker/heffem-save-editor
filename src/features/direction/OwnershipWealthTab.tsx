@@ -3,8 +3,9 @@ import { DIRECTION_ENUMS } from "@/data/enums";
 import { DIRECTION_FIELD_META, humanizeKey } from "@/data/fieldMeta";
 import {
   FieldRow,
+  LedgerGrid,
   NumberInput,
-  SectionCard,
+  SectionBlock,
   TextInput,
   ToggleInput,
   type EditorMode,
@@ -69,8 +70,8 @@ export function OwnershipWealthTab({
   const legacyWealthMeta = metaOf("CoachWealth");
 
   return (
-    <div className="space-y-4">
-      <SectionCard
+    <div className="space-y-7">
+      <SectionBlock
         title="Manager Personal Wealth"
         description="Personal wealth balance and salary savings rate tracked across your managerial career."
         actions={
@@ -79,7 +80,7 @@ export function OwnershipWealthTab({
               aria-label="Select Manager Profile"
               value={activeCoachId}
               onChange={(e) => setSelectedCoachId(e.target.value)}
-              className="font-mono-tabular rounded border border-[#262C38] bg-[#0F1115] px-2 py-1 text-xs text-[#E5E7EB]"
+              className="font-mono-tabular h-[26px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
             >
               {coachIds.map((id) => (
                 <option key={id} value={id}>
@@ -91,7 +92,7 @@ export function OwnershipWealthTab({
         }
       >
         {activeCoachId ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <LedgerGrid columns={2}>
             <FieldRow
               label={wealthMeta.label}
               tooltip={wealthMeta.tooltip}
@@ -120,25 +121,39 @@ export function OwnershipWealthTab({
                 onChange={(v) => setVal(coachPtr("Rate"), v)}
               />
             </FieldRow>
-          </div>
+          </LedgerGrid>
         ) : (
-          <p className="text-xs text-[#9CA3AF]">No manager wealth profile found in this save.</p>
+          <p className="py-2 text-xs text-[var(--ink-muted)]">
+            No manager wealth profile found in this save.
+          </p>
         )}
-      </SectionCard>
+      </SectionBlock>
 
-      <SectionCard
+      <SectionBlock
         title="Club Ownership & Job Security"
         description={`Shareholding milestones: Board Seat (${limits.seat_pct}%), Minority (${limits.minority_pct}%), Blocking (${limits.block_pct}%), Majority & Unsackable (${limits.majority_pct}%).`}
       >
-        <div className="mb-3 rounded border border-[#262C38] bg-[#0F1115] px-3 py-2 text-xs">
-          <span className="text-[#9CA3AF]">Current Stake Tier: </span>
-          <span className="font-mono-tabular font-medium text-[#7AC79E]">
+        <div
+          className={`mb-3 border-b border-l-2 border-b-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs ${
+            shares >= limits.majority_pct || president
+              ? "border-l-[var(--accent-turf)]"
+              : "border-l-[var(--accent-ochre)]"
+          }`}
+        >
+          <span className="text-[var(--ink-secondary)]">Current Stake Tier: </span>
+          <span
+            className={`font-mono-tabular font-medium ${
+              shares >= limits.majority_pct || president
+                ? "text-[var(--accent-turf)]"
+                : "text-[var(--accent-ochre)]"
+            }`}
+          >
             {shares}% — {shareTier}
             {president ? " · President" : ""}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <LedgerGrid columns={2}>
           <FieldRow
             label={sharesMeta.label}
             tooltip={sharesMeta.tooltip}
@@ -195,15 +210,15 @@ export function OwnershipWealthTab({
               );
             },
           )}
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
       {mode === "advanced" ? (
-        <SectionCard
+        <SectionBlock
           title="Advanced Ownership & Protection Details"
           description="Legacy club wealth balance, sacking protection guards, and share history."
         >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <LedgerGrid columns={2}>
             <FieldRow
               label={legacyWealthMeta.label}
               tooltip={legacyWealthMeta.tooltip}
@@ -293,8 +308,8 @@ export function OwnershipWealthTab({
                 </FieldRow>
               );
             })}
-          </div>
-        </SectionCard>
+          </LedgerGrid>
+        </SectionBlock>
       ) : null}
     </div>
   );

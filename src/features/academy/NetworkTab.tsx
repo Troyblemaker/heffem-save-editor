@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import {
   FieldLabel,
   NumberInput,
-  SectionCard,
+  SectionBlock,
   SelectInput,
   TextInput,
   type EditorMode,
@@ -124,14 +124,14 @@ export function NetworkTab({
   const colSpan = mode === "advanced" ? 9 : 5;
 
   return (
-    <div className="space-y-4">
-      <SectionCard
+    <div className="space-y-7">
+      <SectionBlock
         title={`Partner Academies & Scouting Network (${currentNet.length})`}
         description="Partner academies and seasonal scouting missions feeding foreign youth prospects into your centre."
       >
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto border-b border-[var(--border-subtle)]">
           <table className="w-full border-collapse text-left text-xs">
-            <thead className="border-b border-[#262C38] text-[11px] uppercase tracking-wider text-[#9CA3AF]">
+            <thead className="sticky top-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-secondary)]">
               <tr>
                 <th className="px-2 py-2">
                   <FieldLabel label={nameMeta.label} tooltip={nameMeta.tooltip} />
@@ -168,10 +168,10 @@ export function NetworkTab({
                 <th className="px-2 py-2 text-right">Remove</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#262C38]/60">
+            <tbody className="divide-y divide-[var(--border-subtle)]">
               {currentNet.length === 0 ? (
                 <tr>
-                  <td colSpan={colSpan} className="px-2 py-4 text-center text-[#9CA3AF]">
+                  <td colSpan={colSpan} className="px-2 py-6 text-center text-[var(--ink-muted)]">
                     No partner countries configured yet.
                   </td>
                 </tr>
@@ -189,7 +189,7 @@ export function NetworkTab({
                   const kindVal = asNumber(fieldVal("Kind"), 1);
                   const countryLabel = asString(fieldVal("Name"), `Country #${idx + 1}`);
                   return (
-                    <tr key={idx} className="hover:bg-[#1D222C]/40">
+                    <tr key={idx} className="transition-colors hover:bg-[var(--bg-surface)]/70">
                       <td className="min-w-36 px-1.5 py-2">
                         <TextInput
                           value={asString(fieldVal("Name"), "")}
@@ -258,12 +258,12 @@ export function NetworkTab({
                               ariaLabel={`${countryLabel} ${startedMeta.label}`}
                               onChange={(v) => updateRowField(idx, "Started", v)}
                             />
-                            <span className="font-mono-tabular mt-0.5 block text-[10px] text-[#9CA3AF]">
+                            <span className="font-mono-tabular mt-0.5 block text-[10px] text-[var(--ink-muted)]">
                               {formatDayStamp(started)}
                             </span>
                           </>
                         ) : (
-                          <span className="font-mono-tabular text-xs text-[#9CA3AF]">
+                          <span className="font-mono-tabular text-xs text-[var(--ink-secondary)]">
                             {formatDayStamp(started)}
                           </span>
                         )}
@@ -272,10 +272,10 @@ export function NetworkTab({
                         <button
                           type="button"
                           onClick={() => handleRemove(idx)}
-                          className="rounded border border-[#262C38] bg-[#0F1115] p-1.5 text-[#9CA3AF] hover:border-[#B83232]/70 hover:text-[#F2A7A7]"
+                          className="inline-flex h-[28px] w-[28px] items-center justify-center rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--ink-muted)] transition-colors hover:border-[var(--accent-danger)]/70 hover:text-[var(--accent-danger)]"
                           aria-label={`Remove ${countryLabel}`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
                         </button>
                       </td>
                     </tr>
@@ -285,9 +285,9 @@ export function NetworkTab({
             </tbody>
           </table>
         </div>
-      </SectionCard>
+      </SectionBlock>
 
-      <SectionCard title="Add Country">
+      <SectionBlock title="Add Country">
         <div
           className={`grid grid-cols-1 gap-3 ${
             mode === "advanced" ? "sm:grid-cols-6" : "sm:grid-cols-4"
@@ -361,9 +361,9 @@ export function NetworkTab({
                 type="button"
                 onClick={handleAdd}
                 disabled={!newName.trim()}
-                className="inline-flex h-[30px] flex-1 items-center justify-center gap-1 rounded border border-[#3B6EA5] bg-[#3B6EA5] px-2.5 text-xs font-medium text-[#E5E7EB] hover:bg-[#467CB7] disabled:opacity-45"
+                className="inline-flex h-[28px] flex-1 items-center justify-center gap-1 rounded-[2px] border border-[var(--accent-ochre)] bg-[var(--accent-ochre)] px-2.5 text-xs font-semibold text-[#0E1411] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
                 Add
               </button>
             ) : null}
@@ -375,15 +375,15 @@ export function NetworkTab({
                 type="button"
                 onClick={handleAdd}
                 disabled={!newName.trim()}
-                className="inline-flex h-[30px] w-full items-center justify-center gap-1.5 rounded border border-[#3B6EA5] bg-[#3B6EA5] px-3 text-xs font-medium text-[#E5E7EB] hover:bg-[#467CB7] disabled:opacity-45"
+                className="inline-flex h-[28px] w-full items-center justify-center gap-1.5 rounded-[2px] border border-[var(--accent-ochre)] bg-[var(--accent-ochre)] px-3 text-xs font-semibold text-[#0E1411] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
                 Add Country
               </button>
             </div>
           ) : null}
         </div>
-      </SectionCard>
+      </SectionBlock>
     </div>
   );
 }

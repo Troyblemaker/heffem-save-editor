@@ -1,4 +1,4 @@
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, RotateCcw } from "lucide-react";
 import { DIRECTION_ENUMS, getBuildingMeta } from "@/data/enums";
 import {
   DIRECTION_FIELD_META,
@@ -10,10 +10,13 @@ import {
   STAND_LABELS,
 } from "@/data/fieldMeta";
 import {
+  EntityFrame,
+  FieldLabel,
   FieldRow,
   FmCommittedBadge,
+  LedgerGrid,
   NumberInput,
-  SectionCard,
+  SectionBlock,
   SelectInput,
   TextInput,
   ToggleInput,
@@ -76,25 +79,27 @@ export function BuildingsStadiumTab({
   const homeCapMeta = metaOf("HomeStadiumCap");
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start gap-2 rounded border border-[#B7791F]/50 bg-[#B7791F]/15 px-3.5 py-2.5 text-xs text-[#E3B261]">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+    <div className="space-y-7">
+      <div className="flex items-start gap-2 rounded-[2px] border border-[var(--accent-danger)]/40 border-l-2 border-l-[var(--accent-danger)] bg-[var(--accent-danger)]/8 px-3.5 py-2.5 text-xs text-[var(--accent-danger)]">
+        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
         <span>
           Never enable Mark as Finished on active upgrades or stadium works — doing so skips
           Heffem&apos;s completion script that writes changes into FM27. Set Months Completed to
-          one less than Total Duration (or use Finish Active Works Next Month) instead.
+          one less than Total Duration (or use Finish Works Next Month) instead.
         </span>
       </div>
 
       {/* Buildings */}
-      <SectionCard
+      <SectionBlock
         title={`Club Buildings (${buildings.length})`}
         description="Club infrastructure facilities (Levels 0–3). Set Months Completed to one less than Total Duration to finish active builds next month."
       >
         {buildings.length === 0 ? (
-          <p className="text-xs text-[#9CA3AF]">No buildings constructed or in progress.</p>
+          <p className="py-2 text-xs text-[var(--ink-muted)]">
+            No buildings constructed or in progress.
+          </p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {buildings.map((raw, idx) => {
               const rec = asRecord(raw) ?? {};
               const slug = asString(rec["Key"], `building-${idx}`);
@@ -106,27 +111,29 @@ export function BuildingsStadiumTab({
               const done = asNumber(getVal(bPtr("Done")), 0);
               const currentTierLabel = level > 0 ? meta.levels[level - 1] : undefined;
 
+              const statusBadge =
+                buildingTarget > 0 ? (
+                  <span className="font-mono-tabular rounded-[2px] border border-[var(--accent-ochre)]/50 bg-[var(--accent-ochre-dim)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-ochre)]">
+                    Under Construction ({done}/{months} mo)
+                  </span>
+                ) : level > 0 ? (
+                  <FmCommittedBadge />
+                ) : undefined;
+
               return (
-                <div
+                <EntityFrame
                   key={idx}
-                  className="rounded border border-[#262C38] bg-[#0F1115] p-3"
+                  title={meta.name}
+                  badge={statusBadge}
+                  subtitle={
+                    currentTierLabel
+                      ? `Current: ${currentTierLabel}`
+                      : buildingTarget === 0
+                        ? "Not yet built"
+                        : undefined
+                  }
                 >
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#E5E7EB]">{meta.name}</span>
-                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                      {currentTierLabel ? (
-                        <span className="text-[#9CA3AF]">Current: {currentTierLabel}</span>
-                      ) : null}
-                      {buildingTarget > 0 ? (
-                        <span className="font-mono-tabular rounded border border-[#3B6EA5]/60 bg-[#3B6EA5]/15 px-2 py-0.5 text-[10px] font-medium text-[#E5E7EB]">
-                          Under Construction ({done}/{months} mo)
-                        </span>
-                      ) : !currentTierLabel ? (
-                        <span className="text-[#9CA3AF]">Not yet built</span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  <LedgerGrid columns={2}>
                     {(
                       [
                         ["Level", 0, 3],
@@ -142,11 +149,6 @@ export function BuildingsStadiumTab({
                           key={f}
                           label={fMeta.label}
                           tooltip={fMeta.tooltip}
-                          badge={
-                            f === "Level" && level > 0 && buildingTarget === 0 ? (
-                              <FmCommittedBadge />
-                            ) : undefined
-                          }
                           dirty={dirty.isDirty(bPtr(f))}
                           onRevert={() => dirty.revertPointer(bPtr(f))}
                         >
@@ -160,23 +162,23 @@ export function BuildingsStadiumTab({
                         </FieldRow>
                       );
                     })}
-                  </div>
-                </div>
+                  </LedgerGrid>
+                </EntityFrame>
               );
             })}
           </div>
         )}
-      </SectionCard>
+      </SectionBlock>
 
       {/* Facility Upgrades */}
-      <SectionCard
+      <SectionBlock
         title={`Facility Upgrades (${upgrades.length})`}
         description={`Training, youth, and corporate facility projects (rating 0–${DIRECTION_ENUMS.limits.max_facility}).`}
       >
         {upgrades.length === 0 ? (
-          <p className="text-xs text-[#9CA3AF]">No facility upgrades recorded.</p>
+          <p className="py-2 text-xs text-[var(--ink-muted)]">No facility upgrades recorded.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {upgrades.map((_, idx) => {
               const uPtr = (k: string) => ptr("Upgrades", idx, k);
               const finished = asBool(getVal(uPtr("Finished")), false);
@@ -187,15 +189,12 @@ export function BuildingsStadiumTab({
               const insuredMeta = metaOf("Upgrades.Insured");
 
               return (
-                <div
+                <EntityFrame
                   key={idx}
-                  className="rounded border border-[#262C38] bg-[#0F1115] p-3"
+                  title={upgradeTitle}
+                  badge={finished ? <FmCommittedBadge /> : undefined}
                 >
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#E5E7EB]">{upgradeTitle}</span>
-                    {finished ? <FmCommittedBadge /> : null}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+                  <LedgerGrid columns={2}>
                     <FieldRow
                       label={facilityMeta.label}
                       tooltip={facilityMeta.tooltip}
@@ -269,20 +268,20 @@ export function BuildingsStadiumTab({
                         />
                       </FieldRow>
                     ) : null}
-                  </div>
-                </div>
+                  </LedgerGrid>
+                </EntityFrame>
               );
             })}
           </div>
         )}
-      </SectionCard>
+      </SectionBlock>
 
       {/* Stadium Works */}
-      <SectionCard title={`Stadium Works (${stadiumWorks.length})`}>
+      <SectionBlock title={`Stadium Works (${stadiumWorks.length})`}>
         {stadiumWorks.length === 0 ? (
-          <p className="text-xs text-[#9CA3AF]">No stadium works recorded.</p>
+          <p className="py-2 text-xs text-[var(--ink-muted)]">No stadium works recorded.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {stadiumWorks.map((_, idx) => {
               const sPtr = (k: string) => ptr("StadiumWorks", idx, k);
               const finished = asBool(getVal(sPtr("Finished")), false);
@@ -294,15 +293,12 @@ export function BuildingsStadiumTab({
               const finishedMeta = metaOf("StadiumWorks.Finished");
 
               return (
-                <div
+                <EntityFrame
                   key={idx}
-                  className="rounded border border-[#262C38] bg-[#0F1115] p-3"
+                  title={workTitle}
+                  badge={finished ? <FmCommittedBadge /> : undefined}
                 >
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#E5E7EB]">{workTitle}</span>
-                    {finished ? <FmCommittedBadge /> : null}
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+                  <LedgerGrid columns={2}>
                     <FieldRow
                       label={kindMeta.label}
                       tooltip={kindMeta.tooltip}
@@ -365,66 +361,115 @@ export function BuildingsStadiumTab({
                         onChange={(v) => setVal(sPtr("Finished"), v)}
                       />
                     </FieldRow>
-                  </div>
-                </div>
+                  </LedgerGrid>
+                </EntityFrame>
               );
             })}
           </div>
         )}
-      </SectionCard>
+      </SectionBlock>
 
-      {/* Stadium Stands — Age & Closure */}
-      <SectionCard
+      {/* Stadium Stands — Age & Closure (8-row hairline ledger table) */}
+      <SectionBlock
         title="Stadium Stands — Age & Closure"
         description="Condition age and temporary safety closures across all eight stadium sectors."
       >
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {STAND_LABELS.map((standLabel, standId) => {
-            const agePtr = ptr("StandAges", standId);
-            const closedPtr = ptr("StandClosedUntil", standId);
-            const closedVal = asNumber(standClosed[standId], 0);
-            return (
-              <div
-                key={standId}
-                className="space-y-2 rounded border border-[#262C38] bg-[#0F1115] p-2.5"
-              >
-                <p className="text-xs font-medium text-[#E5E7EB]">{standLabel}</p>
-                <FieldRow
-                  label={standAgeMeta.label}
-                  tooltip={standAgeMeta.tooltip}
-                  dirty={dirty.isDirty(agePtr)}
-                  onRevert={() => dirty.revertPointer(agePtr)}
-                >
-                  <NumberInput
-                    value={asNumber(standAges[standId], 0)}
-                    min={0}
-                    ariaLabel={`${standLabel} ${standAgeMeta.label}`}
-                    onChange={(v) => setVal(agePtr, v)}
-                  />
-                </FieldRow>
-                <FieldRow
-                  label={standClosedMeta.label}
-                  tooltip={standClosedMeta.tooltip}
-                  hint={closedVal > 0 ? formatDayStamp(closedVal) : "Open"}
-                  dirty={dirty.isDirty(closedPtr)}
-                  onRevert={() => dirty.revertPointer(closedPtr)}
-                >
-                  <NumberInput
-                    value={closedVal}
-                    min={0}
-                    ariaLabel={`${standLabel} ${standClosedMeta.label}`}
-                    onChange={(v) => setVal(closedPtr, v)}
-                  />
-                </FieldRow>
-              </div>
-            );
-          })}
+        <div className="overflow-x-auto border-b border-[var(--border-subtle)]">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-secondary)]">
+              <tr>
+                <th className="px-3 py-2">Stand</th>
+                <th className="w-44 px-3 py-2">
+                  <FieldLabel label={standAgeMeta.label} tooltip={standAgeMeta.tooltip} />
+                </th>
+                <th className="w-48 px-3 py-2">
+                  <FieldLabel label={standClosedMeta.label} tooltip={standClosedMeta.tooltip} />
+                </th>
+                <th className="w-36 px-3 py-2">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-subtle)]">
+              {STAND_LABELS.map((standLabel, standId) => {
+                const agePtr = ptr("StandAges", standId);
+                const closedPtr = ptr("StandClosedUntil", standId);
+                const ageDirty = dirty.isDirty(agePtr);
+                const closedDirty = dirty.isDirty(closedPtr);
+                const rowDirty = ageDirty || closedDirty;
+                const closedVal = asNumber(standClosed[standId], 0);
+                return (
+                  <tr
+                    key={standId}
+                    className={`border-l-2 transition-colors ${
+                      rowDirty
+                        ? "border-l-[var(--accent-ochre)] bg-[var(--accent-ochre-dim)]"
+                        : "border-l-transparent hover:bg-[var(--bg-surface)]/70"
+                    }`}
+                  >
+                    <td className="px-3 py-1.5 font-medium text-[var(--ink-primary)]">
+                      {standLabel}
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <NumberInput
+                          value={asNumber(standAges[standId], 0)}
+                          min={0}
+                          ariaLabel={`${standLabel} ${standAgeMeta.label}`}
+                          onChange={(v) => setVal(agePtr, v)}
+                        />
+                        {ageDirty ? (
+                          <button
+                            type="button"
+                            onClick={() => dirty.revertPointer(agePtr)}
+                            title="Revert age"
+                            aria-label={`Revert ${standLabel} age`}
+                            className="inline-flex h-[28px] w-[24px] shrink-0 items-center justify-center rounded-[2px] text-[var(--ink-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-ochre)]"
+                          >
+                            <RotateCcw className="h-3 w-3" strokeWidth={1.6} />
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-3 py-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <NumberInput
+                          value={closedVal}
+                          min={0}
+                          ariaLabel={`${standLabel} ${standClosedMeta.label}`}
+                          onChange={(v) => setVal(closedPtr, v)}
+                        />
+                        {closedDirty ? (
+                          <button
+                            type="button"
+                            onClick={() => dirty.revertPointer(closedPtr)}
+                            title="Revert closure"
+                            aria-label={`Revert ${standLabel} closure`}
+                            className="inline-flex h-[28px] w-[24px] shrink-0 items-center justify-center rounded-[2px] text-[var(--ink-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-ochre)]"
+                          >
+                            <RotateCcw className="h-3 w-3" strokeWidth={1.6} />
+                          </button>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-3 py-1.5">
+                      {closedVal > 0 ? (
+                        <span className="font-mono-tabular text-[11px] text-[var(--accent-danger)]">
+                          Closed until {formatDayStamp(closedVal)}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] text-[var(--accent-turf)]">Open</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
-      </SectionCard>
+      </SectionBlock>
 
       {mode === "advanced" ? (
-        <SectionCard title="Advanced Ground & Insurance Settings">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <SectionBlock title="Advanced Ground & Insurance Settings">
+          <LedgerGrid columns={2}>
             {(["StandsInsured", "Insured", "Maintenance"] as const).map((f) => {
               const p = ptr(f);
               const fMeta = metaOf(f);
@@ -495,8 +540,8 @@ export function BuildingsStadiumTab({
                 onChange={(v) => setVal(ptr("HomeStadiumCap"), v)}
               />
             </FieldRow>
-          </div>
-        </SectionCard>
+          </LedgerGrid>
+        </SectionBlock>
       ) : null}
     </div>
   );

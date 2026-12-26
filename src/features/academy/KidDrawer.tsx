@@ -5,8 +5,9 @@ import { ACADEMY_FIELD_META, humanizeKey } from "@/data/fieldMeta";
 import {
   FieldRow,
   FmCommittedBadge,
+  LedgerGrid,
   NumberInput,
-  SectionCard,
+  SectionBlock,
   SelectInput,
   SliderInput,
   TextInput,
@@ -170,28 +171,28 @@ export function KidDrawer({
   const birthDayMeta = metaOf("BirthDay");
 
   return (
-    <div className="flex flex-col space-y-4">
-      {/* Full-Screen Player Header */}
-      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded border border-[#262C38] bg-[#161920] px-4 py-3">
+    <div className="flex flex-col space-y-7">
+      {/* Player Detail Header */}
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#262C38] bg-[#0F1115] px-2.5 py-1.5 text-xs font-medium text-[#E5E7EB] transition-colors hover:border-[#3B6EA5] hover:bg-[#1D222C]"
+            className="inline-flex h-[28px] shrink-0 items-center gap-1.5 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.6} />
             Back to Kids
           </button>
-          <span className="h-6 w-px bg-[#262C38]" aria-hidden="true" />
+          <span className="h-6 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-sm font-semibold text-[#E5E7EB]">
+              <h2 className="truncate text-sm font-semibold text-[var(--ink-primary)]">
                 {`${first} ${last}`.trim() || `Player #${kidIndex + 1}`}
               </h2>
-              <span className="font-mono-tabular text-xs text-[#9CA3AF]">#{kidId}</span>
+              <span className="font-mono-tabular text-xs text-[var(--ink-muted)]">#{kidId}</span>
               {isFmCommitted ? <FmCommittedBadge /> : null}
             </div>
-            <p className="font-mono-tabular text-[11px] text-[#9CA3AF]">
+            <p className="font-mono-tabular text-[11px] text-[var(--ink-secondary)]">
               Born {born || "—"}
               {age !== null ? ` (Age ${age})` : ""} ·{" "}
               {ACADEMY_ENUMS.positions.items[String(pos)] ?? `Pos ${pos}`} ·{" "}
@@ -204,19 +205,19 @@ export function KidDrawer({
           type="button"
           onClick={handleMaxThisKid}
           title="Raises Talent, Determination, Leadership, Morale, Knowledge, and positive hidden traits while keeping Controversy low (2.0)."
-          className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#2F855A]/60 bg-[#2F855A]/15 px-3 py-1.5 text-xs font-medium text-[#7AC79E] hover:bg-[#2F855A]/25"
+          className="inline-flex h-[28px] shrink-0 items-center gap-1.5 rounded-[2px] border border-[var(--accent-turf)]/55 bg-[var(--accent-turf)]/12 px-3 text-xs font-medium text-[var(--accent-turf)] transition-colors hover:bg-[var(--accent-turf)]/20"
         >
           {maxStagedCount !== null ? (
-            <Check className="h-3.5 w-3.5" />
+            <Check className="h-3.5 w-3.5" strokeWidth={1.6} />
           ) : (
-            <UserCheck className="h-3.5 w-3.5" />
+            <UserCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
           )}
           Max This Kid
         </button>
       </div>
 
       {maxStagedCount !== null ? (
-        <div className="flex items-center justify-between rounded border border-[#2F855A]/50 bg-[#2F855A]/15 px-3 py-2 text-xs text-[#7AC79E]">
+        <div className="flex items-center justify-between rounded-[2px] border border-[var(--accent-turf)]/40 border-l-2 border-l-[var(--accent-turf)] bg-[var(--accent-turf)]/10 px-3.5 py-2 text-xs text-[var(--accent-turf)]">
           <span className="font-mono-tabular">
             {maxStagedCount > 0
               ? `Staged ${maxStagedCount} change(s) from Max This Kid (Controversy kept at 2.0).`
@@ -225,7 +226,7 @@ export function KidDrawer({
           <button
             type="button"
             onClick={() => setMaxStagedCount(null)}
-            className="text-[11px] text-[#E5E7EB] hover:underline"
+            className="text-[11px] text-[var(--ink-primary)] hover:underline"
           >
             Dismiss
           </button>
@@ -233,8 +234,8 @@ export function KidDrawer({
       ) : null}
 
       {isFmCommitted ? (
-        <div className="flex items-start gap-2 rounded border border-[#B7791F]/50 bg-[#B7791F]/15 px-3.5 py-2.5 text-xs text-[#E3B261]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-[2px] border border-[var(--accent-danger)]/40 border-l-2 border-l-[var(--accent-danger)] bg-[var(--accent-danger)]/10 px-3.5 py-2.5 text-xs text-[var(--accent-danger)]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
           <span>
             This player is already committed in FM27&apos;s database
             {playerId > 0 ? ` (FM27 Player ID #${playerId})` : ""}. Offline edits only update
@@ -244,8 +245,8 @@ export function KidDrawer({
       ) : null}
 
       {isFmLifeLinked ? (
-        <div className="flex items-start gap-2 rounded border border-[#3B6EA5]/60 bg-[#3B6EA5]/15 px-3.5 py-2.5 text-xs text-[#E5E7EB]">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#E3B261]" />
+        <div className="flex items-start gap-2 rounded-[2px] border border-[var(--accent-ochre)]/40 border-l-2 border-l-[var(--accent-ochre)] bg-[var(--accent-ochre-dim)] px-3.5 py-2.5 text-xs text-[var(--accent-ochre)]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
           <span>
             Linked to FM27PersonalLife (manager&apos;s child). Avoid changing the FMLife Person ID
             unless you also update the matching record in Families &amp; FMLife.
@@ -254,8 +255,8 @@ export function KidDrawer({
       ) : null}
 
       {/* Identity & Nationality */}
-      <SectionCard title="Identity & Nationality">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <SectionBlock title="Identity & Nationality">
+        <LedgerGrid columns={2}>
           {(["First", "Last"] as const).map((field) => {
             const p = ptr(field);
             const meta = metaOf(field);
@@ -356,12 +357,12 @@ export function KidDrawer({
                 );
               })
             : null}
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
       {/* Football Profile & Ratings */}
-      <SectionCard title="Football Profile & Ratings">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <SectionBlock title="Football Profile & Ratings">
+        <LedgerGrid columns={2}>
           <FieldRow
             label={posMeta.label}
             tooltip={posMeta.tooltip}
@@ -589,12 +590,12 @@ export function KidDrawer({
               onChange={(v) => setVal(ptr("Strikes"), v)}
             />
           </FieldRow>
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
       {/* Special Traits */}
-      <SectionCard title="Special Traits">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <SectionBlock title="Special Traits">
+        <LedgerGrid columns={2}>
           {(["Rare", "Captain", "Mentor"] as const).map((flag) => {
             const p = ptr(flag);
             const meta = metaOf(flag);
@@ -613,27 +614,28 @@ export function KidDrawer({
               </FieldRow>
             );
           })}
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
       {/* Hidden Character */}
-      <SectionCard
+      <SectionBlock
         title="Hidden Character"
         description="Controversy is an inverse trait — keep low (1–4)."
       >
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+        <div className="grid grid-cols-2 gap-x-6 sm:grid-cols-4">
           {ACADEMY_ENUMS.hidden_character.items.map((item) => {
             const p = ptr("Hid", item.id);
             const isControversy = item.id === 7;
             return (
               <FieldRow
                 key={item.id}
+                layout="stacked"
                 label={item.label}
                 tooltip={isControversy ? controversyMeta.tooltip : hidMeta.tooltip}
                 caution={isControversy}
                 badge={
                   isControversy ? (
-                    <span className="shrink-0 rounded border border-[#B7791F]/50 bg-[#B7791F]/15 px-1 py-0.5 text-[9px] font-medium uppercase text-[#E3B261]">
+                    <span className="shrink-0 rounded-[2px] border border-[var(--accent-danger)]/50 bg-[var(--accent-danger)]/12 px-1 py-0.5 text-[9px] font-medium uppercase tracking-[0.04em] text-[var(--accent-danger)]">
                       Inverse
                     </span>
                   ) : undefined
@@ -655,13 +657,13 @@ export function KidDrawer({
             );
           })}
         </div>
-      </SectionCard>
+      </SectionBlock>
 
       {/* Advanced Player Fields */}
       {mode === "advanced" ? (
         <>
-          <SectionCard title="Advanced Player Fields">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SectionBlock title="Advanced Player Fields">
+            <LedgerGrid columns={2}>
               <FieldRow
                 label={makeMeta.label}
                 tooltip={makeMeta.tooltip}
@@ -798,18 +800,19 @@ export function KidDrawer({
                   );
                 },
               )}
-            </div>
-          </SectionCard>
+            </LedgerGrid>
+          </SectionBlock>
 
           {hid0Arr.length > 0 ? (
-            <SectionCard title="Initial Hidden Character">
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+            <SectionBlock title="Initial Hidden Character">
+              <div className="grid grid-cols-2 gap-x-6 sm:grid-cols-4">
                 {ACADEMY_ENUMS.hidden_character.items.map((item) => {
                   const p = ptr("Hid0", item.id);
                   const isControversy = item.id === 7;
                   return (
                     <FieldRow
                       key={item.id}
+                      layout="stacked"
                       label={item.label}
                       tooltip={isControversy ? controversyMeta.tooltip : hidMeta.tooltip}
                       caution={isControversy}
@@ -828,7 +831,7 @@ export function KidDrawer({
                   );
                 })}
               </div>
-            </SectionCard>
+            </SectionBlock>
           ) : null}
 
           {(
@@ -839,13 +842,14 @@ export function KidDrawer({
             ] as const
           ).map(([arrName, heading, arrVal]) =>
             arrVal.length > 0 ? (
-              <SectionCard key={arrName} title={heading}>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+              <SectionBlock key={arrName} title={heading}>
+                <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-4 lg:grid-cols-8">
                   {arrVal.map((v, i) => {
                     const p = ptr(arrName, i);
                     return (
                       <FieldRow
                         key={i}
+                        layout="stacked"
                         label={`Slot ${i + 1}`}
                         dirty={dirty.isDirty(p)}
                         onRevert={() => dirty.revertPointer(p)}
@@ -859,18 +863,18 @@ export function KidDrawer({
                     );
                   })}
                 </div>
-              </SectionCard>
+              </SectionBlock>
             ) : null,
           )}
 
-          <SectionCard
+          <SectionBlock
             title={`Attribute Weaknesses (${weakSet.size} selected)`}
             actions={
               weakSet.size > 0 ? (
                 <button
                   type="button"
                   onClick={() => setVal(weakPtr, [])}
-                  className="text-xs text-[#9CA3AF] hover:text-[#E5E7EB]"
+                  className="text-xs text-[var(--ink-secondary)] transition-colors hover:text-[var(--accent-ochre)]"
                 >
                   Clear all
                 </button>
@@ -883,24 +887,24 @@ export function KidDrawer({
                 return (
                   <label
                     key={attr.id}
-                    className={`flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-[11px] ${
+                    className={`flex cursor-pointer items-center gap-1.5 rounded-[2px] border px-2 py-1.5 text-[11px] transition-colors ${
                       checked
-                        ? "border-[#B7791F]/60 bg-[#B7791F]/15 text-[#E3B261]"
-                        : "border-[#262C38]/70 bg-[#0F1115] text-[#9CA3AF] hover:text-[#E5E7EB]"
+                        ? "border-[var(--accent-danger)]/55 bg-[var(--accent-danger)]/12 text-[var(--accent-danger)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggleWeakAttr(attr.id)}
-                      className="accent-[#B7791F]"
+                      className="h-3.5 w-3.5 shrink-0 accent-[#D4624B]"
                     />
                     <span className="truncate">{attr.label}</span>
                   </label>
                 );
               })}
             </div>
-          </SectionCard>
+          </SectionBlock>
         </>
       ) : null}
     </div>

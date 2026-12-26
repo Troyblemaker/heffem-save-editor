@@ -122,13 +122,13 @@ export function DiffModal({
       aria-modal="true"
       aria-label="Review and apply staged changes"
     >
-      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col rounded border border-[#262C38] bg-[#161920] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[#262C38] px-5 py-3">
+      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-[#E5E7EB]">
+            <h2 className="text-sm font-semibold text-[var(--ink-primary)]">
               Review &amp; Apply Changes — {getModDisplayName(modKind)}
             </h2>
-            <p className="font-mono-tabular text-xs text-[#9CA3AF]">
+            <p className="font-mono-tabular text-xs text-[var(--ink-muted)]">
               {clubName ? `${clubName} · ` : ""}
               {tag} · {ops.length} staged change(s)
             </p>
@@ -136,20 +136,20 @@ export function DiffModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded p-1 text-[#9CA3AF] hover:bg-[#1D222C] hover:text-[#E5E7EB]"
+            className="rounded-[2px] p-1 text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-primary)]"
             aria-label="Close diff modal"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.6} />
           </button>
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           {fmStatus?.running ? (
-            <div className="flex items-start gap-2 rounded border border-[#B83232]/60 bg-[#B83232]/15 px-3.5 py-2.5 text-xs text-[#F2A7A7]">
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="flex items-start gap-2 rounded-[2px] border border-[var(--accent-danger)]/45 border-l-2 border-l-[var(--accent-danger)] bg-[var(--accent-danger)]/10 px-3.5 py-2.5 text-xs text-[var(--accent-danger)]">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.6} />
               <div>
                 <p className="font-medium">FM27 is running (PID {fmStatus.pids.join(", ")})</p>
-                <p className="mt-0.5 text-[#F2A7A7]/85">
+                <p className="mt-0.5 opacity-90">
                   Writes are blocked while fm.exe is open. Close FM27 and click Re-check.
                 </p>
               </div>
@@ -157,45 +157,45 @@ export function DiffModal({
           ) : null}
 
           {error ? (
-            <div className="rounded border border-[#B83232]/60 bg-[#B83232]/15 px-3.5 py-2.5 text-xs text-[#F2A7A7]">
+            <div className="rounded-[2px] border border-[var(--accent-danger)]/45 border-l-2 border-l-[var(--accent-danger)] bg-[var(--accent-danger)]/10 px-3.5 py-2.5 text-xs text-[var(--accent-danger)]">
               {error}
             </div>
           ) : null}
 
           <fieldset className="space-y-1.5">
-            <legend className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+            <legend className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
               Checkpoint Sync Mode
             </legend>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {SYNC_MODES.map((m) => (
                 <label
                   key={m.value}
-                  className={`flex cursor-pointer flex-col gap-1 rounded border p-2.5 text-xs transition-colors ${
+                  className={`flex cursor-pointer flex-col gap-1 rounded-[2px] border p-2.5 text-xs transition-colors ${
                     syncMode === m.value
-                      ? "border-[#3B6EA5] bg-[#3B6EA5]/15"
-                      : "border-[#262C38] bg-[#0F1115] hover:border-[#364054]"
+                      ? "border-[var(--accent-ochre)] bg-[var(--accent-ochre-dim)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--border-strong)]"
                   }`}
                 >
-                  <div className="flex items-center gap-2 font-medium text-[#E5E7EB]">
+                  <div className="flex items-center gap-2 font-medium text-[var(--ink-primary)]">
                     <input
                       type="radio"
                       name="sync_mode"
                       checked={syncMode === m.value}
                       onChange={() => setSyncMode(m.value)}
-                      className="accent-[#3B6EA5]"
+                      className="accent-[#CFA349]"
                     />
                     {m.label}
                   </div>
-                  <span className="text-[11px] text-[#9CA3AF]">{m.desc}</span>
+                  <span className="text-[11px] text-[var(--ink-secondary)]">{m.desc}</span>
                 </label>
               ))}
             </div>
           </fieldset>
 
           {preview?.warnings && preview.warnings.length > 0 ? (
-            <div className="space-y-1 rounded border border-[#B7791F]/60 bg-[#B7791F]/15 px-3.5 py-2.5 text-xs text-[#E3B261]">
+            <div className="space-y-1 rounded-[2px] border border-[var(--accent-ochre)]/45 border-l-2 border-l-[var(--accent-ochre)] bg-[var(--accent-ochre-dim)] px-3.5 py-2.5 text-xs text-[var(--accent-ochre)]">
               <div className="flex items-center gap-1.5 font-medium">
-                <AlertTriangle className="h-3.5 w-3.5" />
+                <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.6} />
                 Warnings ({preview.warnings.length})
               </div>
               <ul className="list-disc space-y-0.5 pl-4 text-[11px]">
@@ -207,12 +207,12 @@ export function DiffModal({
           ) : null}
 
           <div>
-            <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+            <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
               Staged Changes ({preview?.diffs.length ?? ops.length})
             </h3>
-            <div className="max-h-64 overflow-auto rounded border border-[#262C38] bg-[#0F1115]">
+            <div className="max-h-64 overflow-auto rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)]">
               <table className="w-full border-collapse text-left text-xs">
-                <thead className="sticky top-0 border-b border-[#262C38] bg-[#161920] text-[11px] uppercase tracking-wider text-[#9CA3AF]">
+                <thead className="sticky top-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-secondary)]">
                   <tr>
                     <th className="px-3 py-2">Field</th>
                     <th className="px-2 py-2">Op</th>
@@ -220,10 +220,10 @@ export function DiffModal({
                     <th className="px-3 py-2">New</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#262C38]/60">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {loading ? (
                     <tr>
-                      <td colSpan={4} className="px-3 py-4 text-center text-[#9CA3AF]">
+                      <td colSpan={4} className="px-3 py-5 text-center text-[var(--ink-muted)]">
                         Running dry-run preview against disk...
                       </td>
                     </tr>
@@ -231,23 +231,26 @@ export function DiffModal({
                     preview.diffs.map((d, idx) => {
                       const resolved = resolvePointerMeta(modKind, d.pointer, baseDoc);
                       return (
-                        <tr key={`${d.pointer}-${idx}`} className="hover:bg-[#161920]/70">
+                        <tr
+                          key={`${d.pointer}-${idx}`}
+                          className="transition-colors hover:bg-[var(--bg-surface)]/70"
+                        >
                           <td className="max-w-md px-3 py-1.5" title={d.pointer}>
-                            <div className="text-[#E5E7EB]">
-                              <span className="text-[#9CA3AF]">{resolved.group} → </span>
+                            <div className="text-[var(--ink-primary)]">
+                              <span className="text-[var(--ink-secondary)]">{resolved.group} → </span>
                               <span className="font-medium">{resolved.label}</span>
                             </div>
-                            <div className="font-mono-tabular truncate text-[10px] text-[#9CA3AF]/70">
+                            <div className="font-mono-tabular truncate text-[10px] text-[var(--ink-muted)]">
                               {d.pointer}
                             </div>
                           </td>
-                          <td className="font-mono-tabular px-2 py-1.5 uppercase text-[#9CA3AF]">
+                          <td className="font-mono-tabular px-2 py-1.5 uppercase text-[var(--ink-muted)]">
                             {d.op}
                           </td>
-                          <td className="font-mono-tabular px-3 py-1.5 text-[#9CA3AF]">
+                          <td className="font-mono-tabular px-3 py-1.5 text-[var(--ink-muted)]">
                             {formatDiffValue(modKind, d.pointer, d.old_value)}
                           </td>
-                          <td className="font-mono-tabular px-3 py-1.5 text-[#7AC79E]">
+                          <td className="font-mono-tabular px-3 py-1.5 text-[var(--accent-turf)]">
                             {formatDiffValue(modKind, d.pointer, d.new_value)}
                           </td>
                         </tr>
@@ -261,13 +264,16 @@ export function DiffModal({
 
           {preview ? (
             <div>
-              <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
+              <h3 className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
                 Files to Update ({preview.target_files.length}) — Automatic Backup Created First
               </h3>
-              <ul className="font-mono-tabular space-y-1 rounded border border-[#262C38] bg-[#0F1115] p-2.5 text-[11px] text-[#9CA3AF]">
+              <ul className="font-mono-tabular space-y-1 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-[11px] text-[var(--ink-secondary)]">
                 {preview.target_files.map((f) => (
                   <li key={f} className="flex items-center gap-2 truncate">
-                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#3B6EA5]" />
+                    <FileCode2
+                      className="h-3.5 w-3.5 shrink-0 text-[var(--accent-ochre)]"
+                      strokeWidth={1.6}
+                    />
                     <span className="truncate">{f}</span>
                   </li>
                 ))}
@@ -276,12 +282,12 @@ export function DiffModal({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between border-t border-[#262C38] px-5 py-3">
+        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-5 py-3">
           <button
             type="button"
             onClick={() => void runPreview()}
             disabled={loading || applying}
-            className="rounded border border-[#262C38] bg-[#1D222C] px-3 py-1.5 text-xs font-medium text-[#E5E7EB] hover:border-[#3B6EA5] disabled:opacity-45"
+            className="h-[30px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)] disabled:opacity-45"
           >
             Re-check
           </button>
@@ -290,7 +296,7 @@ export function DiffModal({
               type="button"
               onClick={onClose}
               disabled={applying}
-              className="rounded border border-[#262C38] bg-[#1D222C] px-3 py-1.5 text-xs font-medium text-[#9CA3AF] hover:text-[#E5E7EB]"
+              className="h-[30px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)] disabled:opacity-45"
             >
               Cancel
             </button>
@@ -298,9 +304,9 @@ export function DiffModal({
               type="button"
               onClick={() => void handleApply()}
               disabled={loading || applying || !preview || Boolean(fmStatus?.running)}
-              className="inline-flex items-center gap-1.5 rounded border border-[#2F855A] bg-[#2F855A] px-3.5 py-1.5 text-xs font-medium text-[#E5E7EB] hover:bg-[#359666] disabled:cursor-not-allowed disabled:border-[#262C38] disabled:bg-[#1D222C] disabled:text-[#9CA3AF]"
+              className="inline-flex h-[30px] items-center gap-1.5 rounded-[2px] border border-[var(--accent-ochre)] bg-[var(--accent-ochre)] px-3.5 text-xs font-semibold text-[#0E1411] transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:border-[var(--border-strong)] disabled:bg-[var(--bg-elevated)] disabled:font-medium disabled:text-[var(--ink-muted)]"
             >
-              <CheckCircle2 className="h-3.5 w-3.5" />
+              <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.7} />
               {applying ? "Backing up & Applying..." : "Backup & Apply"}
             </button>
           </div>

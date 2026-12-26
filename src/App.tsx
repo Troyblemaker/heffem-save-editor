@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, Building2, CheckCircle2, FileJson, GraduationCap } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileJson, GraduationCap, Landmark } from "lucide-react";
 import {
   checkFmRunning,
   discoverCareers,
@@ -10,10 +10,10 @@ import {
   setActiveRoot,
 } from "@/api/tauri";
 import { BackupPanel } from "@/components/BackupPanel";
-import { CareerBar } from "@/components/CareerBar";
+import { BottomStatusBar } from "@/components/BottomStatusBar";
 import { DiffModal } from "@/components/DiffModal";
 import { JsonTreeEditor } from "@/components/JsonTreeEditor";
-import { SafetyBanner } from "@/components/SafetyBanner";
+import { TopHeaderBar } from "@/components/TopHeaderBar";
 import { getModDisplayName } from "@/data/fieldMeta";
 import { AcademyEditor } from "@/features/academy/AcademyEditor";
 import { DirectionEditor } from "@/features/direction/DirectionEditor";
@@ -203,50 +203,39 @@ export function App() {
       : null;
 
   return (
-    <div className="flex h-screen flex-col bg-[#0F1115] text-[#E5E7EB]">
-      <SafetyBanner
-        rootInfo={rootInfo}
-        fmStatus={fmStatus}
+    <div className="flex h-screen flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
+      <TopHeaderBar
+        careers={careers}
+        loadingCareers={loadingCareers}
+        selectedTag={session?.tag ?? null}
+        selectedMod={session?.modKind ?? null}
         tauriAvailable={tauriAvailable}
-        refreshing={refreshingStatus}
         stagedCount={dirty.count}
         developerMode={developerMode}
         onToggleDeveloperMode={handleToggleDeveloperMode}
-        onRefresh={() => void refreshRootAndCareers()}
-        onSelectFolder={() => void handleSelectFolder()}
-        onRevertAll={() => dirty.clearAll()}
+        onSelectCareer={(tag, mod) => void openSave(tag, mod)}
+        onRefreshCareers={() => void refreshRootAndCareers()}
         onOpenBackups={() => setBackupsOpen(true)}
         onOpenDiff={() => setDiffOpen(true)}
       />
 
-      <CareerBar
-        careers={careers}
-        loading={loadingCareers}
-        selectedTag={session?.tag ?? null}
-        selectedMod={session?.modKind ?? null}
-        sessionMeta={session?.meta ?? null}
-        unsafeIntsCount={session?.unsafeInts.size ?? 0}
-        onSelect={(tag, mod) => void openSave(tag, mod)}
-        onRefresh={() => void refreshRootAndCareers()}
-      />
-
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {statusError ? (
-          <div className="border-b border-[#B83232]/50 bg-[#B83232]/15 px-4 py-2 text-xs text-[#F2A7A7]">
+          <div className="shrink-0 border-b border-[var(--accent-danger)]/50 bg-[var(--accent-danger)]/15 px-4 py-1.5 text-xs text-[var(--accent-danger)]">
             {statusError}
           </div>
         ) : null}
 
         {bannerToast ? (
-          <div className="flex items-center justify-between border-b border-[#2F855A]/50 bg-[#2F855A]/15 px-4 py-2 text-xs text-[#7AC79E]">
-            <span className="inline-flex items-center gap-1.5 font-mono-tabular">
-              <CheckCircle2 className="h-3.5 w-3.5" />
+          <div className="flex shrink-0 items-center justify-between border-b border-[var(--accent-turf)]/45 bg-[var(--accent-turf)]/12 px-4 py-1.5 text-xs text-[var(--accent-turf)]">
+            <span className="font-mono-tabular inline-flex items-center gap-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.6} />
               {bannerToast}
             </span>
             <button
               type="button"
               onClick={() => setBannerToast(null)}
-              className="text-[11px] text-[#E5E7EB] hover:underline"
+              className="text-[11px] text-[var(--ink-primary)] hover:underline"
             >
               Dismiss
             </button>
@@ -256,10 +245,10 @@ export function App() {
         {session ? (
           <>
             {session.meta.schema_warnings.length > 0 ? (
-              <div className="border-b border-[#B7791F]/50 bg-[#B7791F]/15 px-4 py-2 text-xs text-[#E3B261]">
+              <div className="shrink-0 border-b border-[var(--accent-ochre)]/45 bg-[var(--accent-ochre-dim)] px-4 py-1.5 text-xs text-[var(--accent-ochre)]">
                 {session.meta.schema_warnings.map((w, idx) => (
                   <p key={idx} className="flex items-center gap-1.5">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
                     {w}
                   </p>
                 ))}
@@ -297,63 +286,76 @@ export function App() {
             )}
           </>
         ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <div className="flex flex-col items-center gap-2">
-              <FileJson className="h-8 w-8 text-[#9CA3AF]/60" />
-              <h1 className="text-base font-medium text-[#E5E7EB]">
-                {loadingSave ? "Loading save file..." : "Select a Career to Begin"}
-              </h1>
-              <p className="max-w-md text-xs text-[#9CA3AF]">
-                Choose a career and mod ({getModDisplayName("Academy2")} or{" "}
-                {getModDisplayName("Direction")}) from the switcher bar above. All edits are
-                staged as lossless patches and previewed before backup &amp; apply.
-              </p>
-            </div>
+          <div className="flex flex-1 flex-col items-center justify-center gap-5 overflow-y-auto p-8 text-center">
+              <div className="flex flex-col items-center gap-2">
+                <FileJson className="h-8 w-8 text-[var(--ink-muted)]" strokeWidth={1.4} />
+                <h1 className="text-sm font-semibold uppercase tracking-[0.06em] text-[var(--ink-primary)]">
+                  {loadingSave ? "Loading save file..." : "Select a Career to Begin"}
+                </h1>
+                <p className="max-w-md text-xs leading-relaxed text-[var(--ink-secondary)]">
+                  Choose a career and mod ({getModDisplayName("Academy2")} or{" "}
+                  {getModDisplayName("Direction")}) from the top header bar or below. All edits
+                  are staged as lossless patches and previewed before backup &amp; apply.
+                </p>
+              </div>
 
-            {!loadingSave && careers.length > 0 ? (
-              <div className="grid w-full max-w-2xl grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {careers.map((career) => (
-                  <div
-                    key={career.tag}
-                    className="flex flex-col gap-2.5 rounded border border-[#262C38] bg-[#161920] p-3.5 text-left"
-                  >
-                    <div className="flex items-start justify-between gap-2">
+              {!loadingSave && careers.length > 0 ? (
+                <div className="grid w-full max-w-2xl grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {careers.map((career) => (
+                    <div
+                      key={career.tag}
+                      className="flex flex-col gap-3 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 text-left"
+                    >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[#E5E7EB]">
+                        <p className="truncate text-sm font-medium text-[var(--ink-primary)]">
                           {career.club_name ?? "Unnamed Career"}
                         </p>
-                        <p className="font-mono-tabular mt-0.5 text-[11px] text-[#9CA3AF]">
+                        <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--ink-muted)]">
                           {formatDayStamp(career.latest_day_stamp)} · {career.tag}
                         </p>
                       </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        <button
+                          type="button"
+                          disabled={!career.has_academy}
+                          onClick={() => void openSave(career.tag, "Academy2")}
+                          className="inline-flex h-[30px] items-center justify-center gap-1.5 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)] disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          <GraduationCap className="h-[15px] w-[15px]" strokeWidth={1.6} />
+                          Academy
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!career.has_direction}
+                          onClick={() => void openSave(career.tag, "Direction")}
+                          className="inline-flex h-[30px] items-center justify-center gap-1.5 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)] disabled:cursor-not-allowed disabled:opacity-35"
+                        >
+                          <Landmark className="h-[15px] w-[15px]" strokeWidth={1.6} />
+                          Front Office
+                        </button>
+                      </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      <button
-                        type="button"
-                        disabled={!career.has_academy}
-                        onClick={() => void openSave(career.tag, "Academy2")}
-                        className="inline-flex items-center justify-center gap-1.5 rounded border border-[#262C38] bg-[#0F1115] px-2.5 py-1.5 text-xs font-medium text-[#E5E7EB] transition-colors hover:border-[#3B6EA5] hover:bg-[#1D222C] disabled:cursor-not-allowed disabled:opacity-35"
-                      >
-                        <GraduationCap className="h-3.5 w-3.5" />
-                        Academy
-                      </button>
-                      <button
-                        type="button"
-                        disabled={!career.has_direction}
-                        onClick={() => void openSave(career.tag, "Direction")}
-                        className="inline-flex items-center justify-center gap-1.5 rounded border border-[#262C38] bg-[#0F1115] px-2.5 py-1.5 text-xs font-medium text-[#E5E7EB] transition-colors hover:border-[#3B6EA5] hover:bg-[#1D222C] disabled:cursor-not-allowed disabled:opacity-35"
-                      >
-                        <Building2 className="h-3.5 w-3.5" />
-                        Front Office
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+                  ))}
+                </div>
+              ) : null}
           </div>
         )}
       </main>
+
+      <BottomStatusBar
+        rootInfo={rootInfo}
+        fmStatus={fmStatus}
+        tauriAvailable={tauriAvailable}
+        refreshing={refreshingStatus}
+        stagedCount={dirty.count}
+        selectedTag={session?.tag ?? null}
+        selectedMod={session?.modKind ?? null}
+        sessionMeta={session?.meta ?? null}
+        unsafeIntsCount={session?.unsafeInts.size ?? 0}
+        onRefresh={() => void refreshRootAndCareers()}
+        onSelectFolder={() => void handleSelectFolder()}
+        onRevertAll={() => dirty.clearAll()}
+      />
 
       {session ? (
         <DiffModal

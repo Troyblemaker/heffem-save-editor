@@ -1,16 +1,22 @@
+@import "./styles/tokens.css";
 @import "tailwindcss";
 
 @theme {
-  --color-bg-base: #0F1115;
-  --color-bg-surface: #161920;
-  --color-bg-elevated: #1D222C;
-  --color-border-subtle: #262C38;
-  --color-ink-primary: #E5E7EB;
-  --color-ink-muted: #9CA3AF;
-  --color-accent-safe: #2F855A;
-  --color-accent-caution: #B7791F;
-  --color-accent-primary: #3B6EA5;
-  --color-accent-danger: #B83232;
+  --color-canvas: var(--bg-canvas);
+  --color-rail: var(--bg-rail);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-ink-primary: var(--ink-primary);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-ochre: var(--accent-ochre);
+  --color-ochre-dim: var(--accent-ochre-dim);
+  --color-turf: var(--accent-turf);
+  --color-danger: var(--accent-danger);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
 @layer base {
@@ -18,12 +24,79 @@
   body,
   #root {
     height: 100%;
-    background-color: var(--color-bg-base);
-    color: var(--color-ink-primary);
+    color-scheme: dark;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
   }
 }
 
 .font-mono-tabular {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Dark turf scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--bg-canvas);
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--border-strong);
+  border-radius: 2px;
+  border: 2px solid var(--bg-canvas);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: var(--ink-muted);
+}
+
+/* Tactical ochre range slider (avoids WebView2 blue accent fallback) */
+.tactical-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--border-strong);
+  outline: none;
+  cursor: pointer;
+}
+
+.tactical-slider:focus-visible {
+  box-shadow: 0 0 0 1px var(--accent-ochre);
+}
+
+.tactical-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent-ochre);
+  border: 1px solid #0E1411;
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+
+.tactical-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+.tactical-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--accent-ochre);
+  border: 1px solid #0E1411;
+  cursor: pointer;
 }

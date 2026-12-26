@@ -7,34 +7,46 @@ export type EditorMode = "basic" | "advanced";
 export function ModeToggle({
   mode,
   onChange,
+  fullWidth = false,
+  disabled = false,
 }: {
   mode: EditorMode;
   onChange: (next: EditorMode) => void;
+  fullWidth?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <div
-      className="inline-flex rounded border border-[#262C38] bg-[#0F1115] p-0.5 text-xs"
+      className={`inline-flex rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-[11px] ${
+        fullWidth ? "w-full" : ""
+      } ${disabled ? "opacity-45" : ""}`}
       role="group"
       aria-label="Field complexity mode"
     >
       <button
         type="button"
+        disabled={disabled}
         onClick={() => onChange("basic")}
-        className={`rounded-sm px-2.5 py-1 font-medium transition-colors ${
+        className={`rounded-[2px] px-2.5 py-1 font-medium transition-colors disabled:cursor-not-allowed ${
+          fullWidth ? "flex-1 text-center" : ""
+        } ${
           mode === "basic"
-            ? "bg-[#3B6EA5] text-[#E5E7EB]"
-            : "text-[#9CA3AF] hover:text-[#E5E7EB]"
+            ? "bg-[var(--bg-elevated)] text-[var(--accent-ochre)] ring-1 ring-inset ring-[var(--accent-ochre)]/50"
+            : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
         }`}
       >
         Basic
       </button>
       <button
         type="button"
+        disabled={disabled}
         onClick={() => onChange("advanced")}
-        className={`rounded-sm px-2.5 py-1 font-medium transition-colors ${
+        className={`rounded-[2px] px-2.5 py-1 font-medium transition-colors disabled:cursor-not-allowed ${
+          fullWidth ? "flex-1 text-center" : ""
+        } ${
           mode === "advanced"
-            ? "bg-[#3B6EA5] text-[#E5E7EB]"
-            : "text-[#9CA3AF] hover:text-[#E5E7EB]"
+            ? "bg-[var(--bg-elevated)] text-[var(--accent-ochre)] ring-1 ring-inset ring-[var(--accent-ochre)]/50"
+            : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
         }`}
       >
         Advanced
@@ -50,9 +62,9 @@ export function FmCommittedBadge({ title }: { title?: string }) {
         title ??
         "This value has already been committed into FM27 save memory. Offline edits only modify Heffem mod data."
       }
-      className="inline-flex items-center gap-1 rounded border border-[#B7791F]/50 bg-[#B7791F]/15 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#E3B261]"
+      className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-[var(--accent-danger)]/50 bg-[var(--accent-danger)]/12 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--accent-danger)]"
     >
-      <AlertTriangle className="h-3 w-3" />
+      <AlertTriangle className="h-3 w-3" strokeWidth={1.6} />
       FM27-Committed
     </span>
   );
@@ -62,15 +74,15 @@ export function DerivedBadge() {
   return (
     <span
       title="Historical or derived cache key."
-      className="inline-flex items-center gap-1 rounded border border-[#262C38] bg-[#1D222C] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[#9CA3AF]"
+      className="inline-flex shrink-0 items-center gap-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--ink-secondary)]"
     >
-      <Database className="h-3 w-3" />
+      <Database className="h-3 w-3" strokeWidth={1.6} />
       Log / Derived
     </span>
   );
 }
 
-export function SectionCard({
+export function SectionBlock({
   title,
   description,
   badge,
@@ -84,23 +96,82 @@ export function SectionCard({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded border border-[#262C38] bg-[#161920]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#262C38] px-4 py-2.5">
+    <section className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-[#E5E7EB]">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
               {title}
             </h3>
             {badge}
           </div>
           {description ? (
-            <p className="mt-0.5 text-xs text-[#9CA3AF]">{description}</p>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">{description}</p>
           ) : null}
         </div>
-        {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
+        {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
       </div>
-      <div className="p-4">{children}</div>
+      <div>{children}</div>
     </section>
+  );
+}
+
+export function LedgerGrid({
+  columns = 2,
+  className = "",
+  children,
+}: {
+  columns?: 1 | 2 | 3 | 4;
+  className?: string;
+  children: ReactNode;
+}) {
+  const colCls =
+    columns === 1
+      ? "grid-cols-1"
+      : columns === 3
+        ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8"
+        : columns === 4
+          ? "grid-cols-2 sm:grid-cols-4 lg:gap-x-6"
+          : "grid-cols-1 lg:grid-cols-2 lg:gap-x-10";
+  return <div className={`grid ${colCls} ${className}`}>{children}</div>;
+}
+
+export function EntityFrame({
+  title,
+  subtitle,
+  badge,
+  actions,
+  children,
+}: {
+  title?: string;
+  subtitle?: ReactNode;
+  badge?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const hasHeader = Boolean(title || subtitle || badge || actions);
+  return (
+    <div className="rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+      {hasHeader ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3.5 py-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {title ? (
+              <span className="truncate text-xs font-semibold text-[var(--ink-primary)]">
+                {title}
+              </span>
+            ) : null}
+            {badge}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {subtitle ? (
+              <span className="text-[11px] text-[var(--ink-secondary)]">{subtitle}</span>
+            ) : null}
+            {actions}
+          </div>
+        </div>
+      ) : null}
+      <div className="px-3.5 py-1.5">{children}</div>
+    </div>
   );
 }
 
@@ -124,7 +195,7 @@ export function FieldLabel({
     const el = triggerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const width = 256;
+    const width = 264;
     const margin = 8;
     let left = rect.left;
     if (left + width > window.innerWidth - margin) {
@@ -183,19 +254,21 @@ export function FieldLabel({
 
   return (
     <span className="inline-flex min-w-0 items-center gap-1">
-      <span
-        className={`truncate text-xs font-medium ${
-          caution ? "text-[#E3B261]" : "text-[#E5E7EB]"
-        }`}
-      >
-        {label}
-      </span>
+      {label ? (
+        <span
+          className={`truncate text-xs font-medium ${
+            caution ? "text-[var(--accent-danger)]" : "text-[var(--ink-primary)]"
+          }`}
+        >
+          {label}
+        </span>
+      ) : null}
       {tooltip ? (
         <>
           <button
             ref={triggerRef}
             type="button"
-            aria-label={`Info: ${label}`}
+            aria-label={`Info: ${label || "field"}`}
             aria-expanded={open}
             aria-describedby={open ? tooltipId : undefined}
             onMouseEnter={show}
@@ -216,11 +289,11 @@ export function FieldLabel({
                 setOpen(true);
               }
             }}
-            className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[#9CA3AF]/80 transition-colors hover:text-[#E5E7EB] focus:outline-none focus:ring-1 focus:ring-[#3B6EA5] ${
-              open ? "text-[#E5E7EB]" : ""
+            className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[2px] text-[var(--ink-muted)] transition-colors hover:text-[var(--ink-primary)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--accent-ochre)] ${
+              open ? "text-[var(--accent-ochre)]" : ""
             }`}
           >
-            <Info className="h-3 w-3" />
+            <Info className="h-3 w-3" strokeWidth={1.6} />
           </button>
           {open && coords
             ? createPortal(
@@ -233,9 +306,9 @@ export function FieldLabel({
                     top: coords.above ? undefined : coords.top,
                     bottom: coords.above ? window.innerHeight - coords.top : undefined,
                     left: coords.left,
-                    width: 256,
+                    width: 264,
                   }}
-                  className="z-[100] rounded border border-[#364054] bg-[#1D222C] p-2.5 text-[11px] font-normal leading-relaxed text-[#E5E7EB] shadow-xl"
+                  className="z-[100] rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-2.5 text-[11px] font-normal leading-relaxed text-[var(--ink-primary)] shadow-xl"
                 >
                   {tooltip}
                 </div>,
@@ -256,6 +329,7 @@ export function FieldRow({
   onRevert,
   badge,
   caution,
+  layout = "horizontal",
   children,
 }: {
   label: string;
@@ -265,49 +339,79 @@ export function FieldRow({
   onRevert?: () => void;
   badge?: ReactNode;
   caution?: boolean;
+  layout?: "horizontal" | "stacked";
   children: ReactNode;
 }) {
+  const rowTone = dirty
+    ? "border-l-[var(--accent-ochre)] bg-[var(--accent-ochre-dim)]"
+    : caution
+      ? "border-l-[var(--accent-danger)] bg-[var(--accent-danger)]/8"
+      : "border-l-transparent";
+
+  if (layout === "stacked") {
+    return (
+      <div
+        className={`flex flex-col gap-1.5 border-b border-l-2 border-b-[var(--border-subtle)] py-2 pl-2.5 pr-1 ${rowTone}`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <FieldLabel label={label} tooltip={tooltip} caution={caution} />
+            {badge}
+          </div>
+          {dirty && onRevert ? (
+            <button
+              type="button"
+              onClick={onRevert}
+              title="Revert field"
+              aria-label={`Revert ${label}`}
+              className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-ochre)]"
+            >
+              <RotateCcw className="h-3 w-3" strokeWidth={1.6} />
+            </button>
+          ) : null}
+        </div>
+        {children}
+        {hint ? <p className="text-[11px] text-[var(--ink-muted)]">{hint}</p> : null}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={`flex flex-col gap-1.5 rounded border px-3 py-2 ${
-        caution
-          ? "border-[#B7791F]/50 bg-[#B7791F]/8"
-          : dirty
-            ? "border-[#3B6EA5]/60 bg-[#3B6EA5]/10"
-            : "border-[#262C38]/70 bg-[#0F1115]/60"
-      }`}
+      className={`flex items-center justify-between gap-4 border-b border-l-2 border-b-[var(--border-subtle)] py-2 pl-2.5 pr-1 transition-colors ${rowTone}`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-1.5">
-          {dirty ? (
-            <span
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#3B6EA5]"
-              title="Modified (staged)"
-            />
-          ) : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <FieldLabel label={label} tooltip={tooltip} caution={caution} />
           {badge}
         </div>
+        {hint ? (
+          <p className="truncate text-[11px] text-[var(--ink-muted)]" title={hint}>
+            {hint}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="flex shrink-0 items-center justify-end gap-1.5">
         {dirty && onRevert ? (
           <button
             type="button"
             onClick={onRevert}
             title="Revert field"
-            className="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[10px] text-[#9CA3AF] hover:bg-[#1D222C] hover:text-[#E5E7EB]"
+            aria-label={`Revert ${label}`}
+            className="inline-flex h-[28px] w-[24px] shrink-0 items-center justify-center rounded-[2px] text-[var(--ink-muted)] transition-colors hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-ochre)]"
           >
-            <RotateCcw className="h-3 w-3" />
-            Revert
+            <RotateCcw className="h-3 w-3" strokeWidth={1.6} />
           </button>
         ) : null}
+        <div className="flex w-[196px] shrink-0 items-center justify-end">{children}</div>
       </div>
-      {children}
-      {hint ? <p className="text-[11px] text-[#9CA3AF]">{hint}</p> : null}
     </div>
   );
 }
 
 const inputBase =
-  "w-full rounded border border-[#262C38] bg-[#0F1115] px-2.5 py-1.5 text-xs text-[#E5E7EB] focus:border-[#3B6EA5] focus:outline-none disabled:opacity-50";
+  "h-[28px] w-full rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-ochre)] focus:outline-none disabled:opacity-45";
 
 export function NumberInput({
   value,
@@ -368,7 +472,7 @@ export function SliderInput({
   ariaLabel?: string;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex w-full items-center gap-2.5">
       <input
         type="range"
         aria-label={ariaLabel}
@@ -377,9 +481,9 @@ export function SliderInput({
         step={step}
         value={Number.isFinite(value) ? value : min}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        className="h-1.5 flex-1 cursor-pointer accent-[#3B6EA5]"
+        className="tactical-slider min-w-0 flex-1"
       />
-      <span className="font-mono-tabular w-16 text-right text-xs text-[#E5E7EB]">
+      <span className="font-mono-tabular w-11 shrink-0 text-right text-xs text-[var(--ink-primary)]">
         {formatValue ? formatValue(value) : value}
       </span>
     </div>
@@ -463,16 +567,38 @@ export function ToggleInput({
   onChange: (next: boolean) => void;
   label?: string;
 }) {
+  const stateText = label ?? (checked ? "Enabled" : "Off");
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-[#E5E7EB]">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-3.5 w-3.5 rounded border-[#262C38] bg-[#0F1115] accent-[#3B6EA5]"
-      />
-      <span>{label ?? (checked ? "Enabled" : "Off")}</span>
-    </label>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="group inline-flex h-[28px] w-full items-center justify-end gap-2 text-xs focus:outline-none"
+    >
+      <span
+        className={`truncate ${
+          checked ? "text-[var(--ink-primary)]" : "text-[var(--ink-muted)]"
+        }`}
+      >
+        {stateText}
+      </span>
+      <span
+        className={`relative inline-flex h-[18px] w-[32px] shrink-0 items-center rounded-[2px] border transition-colors group-focus-visible:ring-1 group-focus-visible:ring-[var(--accent-ochre)] ${
+          checked
+            ? "border-[var(--accent-ochre)] bg-[var(--accent-ochre)]"
+            : "border-[var(--border-strong)] bg-[var(--bg-elevated)]"
+        }`}
+      >
+        <span
+          className={`inline-block h-[12px] w-[12px] rounded-[1px] transition-transform ${
+            checked
+              ? "translate-x-[16px] bg-[#0E1411]"
+              : "translate-x-[2px] bg-[var(--ink-muted)]"
+          }`}
+        />
+      </span>
+    </button>
   );
 }
 
@@ -486,6 +612,7 @@ export function RecordNumberGrid({
   getTooltip,
   min,
   max,
+  columns = 2,
   onChange,
   onRevert,
   isDirty,
@@ -499,16 +626,21 @@ export function RecordNumberGrid({
   getTooltip?: (key: string) => string;
   min?: number;
   max?: number;
+  columns?: 1 | 2 | 3 | 4;
   onChange: (pointer: string, oldVal: unknown, nextVal: number) => void;
   onRevert: (pointer: string) => void;
   isDirty: (pointer: string) => boolean;
 }) {
   const keys = Object.keys(record);
   if (keys.length === 0) {
-    return <p className="text-xs text-[#9CA3AF]">No entries recorded.</p>;
+    return (
+      <p className="border-b border-[var(--border-subtle)] py-2 text-xs text-[var(--ink-muted)]">
+        No entries recorded.
+      </p>
+    );
   }
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+    <LedgerGrid columns={columns}>
       {keys.map((k) => {
         const ptr = `${basePointer}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`;
         const val = typeof record[k] === "number" ? (record[k] as number) : 0;
@@ -532,6 +664,6 @@ export function RecordNumberGrid({
           </FieldRow>
         );
       })}
-    </div>
+    </LedgerGrid>
   );
 }

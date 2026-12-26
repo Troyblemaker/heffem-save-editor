@@ -45,7 +45,10 @@ function classifyValue(val: unknown, unsafeToken: string | null): string {
   return typeof val;
 }
 
-function parseTypedInput(type: NewValueType, raw: string): { ok: true; value: unknown } | { ok: false; error: string } {
+function parseTypedInput(
+  type: NewValueType,
+  raw: string,
+): { ok: true; value: unknown } | { ok: false; error: string } {
   switch (type) {
     case "string":
       return { ok: true, value: raw };
@@ -139,8 +142,6 @@ export function JsonTreeEditor({
 
   const query = search.trim().toLowerCase();
 
-  // Compute flattened visible rows. When a search query is active, match paths/keys/primitives
-  // up to a safe display limit so large saves remain responsive.
   const { rows, searchTruncated } = useMemo(() => {
     const out: FlatNode[] = [];
     let truncated = false;
@@ -164,12 +165,9 @@ export function JsonTreeEditor({
         const unsafeToken = !patch ? (unsafeInts.get(pointer) ?? null) : null;
         const isDerived = inDerived || DERIVED_LOG_KEYS.has(keyLabel);
         const isArray = Array.isArray(effective);
-        const isContainer =
-          effective !== null && typeof effective === "object";
+        const isContainer = effective !== null && typeof effective === "object";
 
-        const valStr = isContainer
-          ? ""
-          : unsafeToken ?? String(effective);
+        const valStr = isContainer ? "" : unsafeToken ?? String(effective);
         const matches =
           keyLabel.toLowerCase().includes(query) ||
           pointer.toLowerCase().includes(query) ||
@@ -360,16 +358,20 @@ export function JsonTreeEditor({
 
   const renderPrimitiveEditor = (node: FlatNode) => {
     if (node.isRemoved) {
-      return <span className="font-mono-tabular text-[#B83232] line-through">removed</span>;
+      return (
+        <span className="font-mono-tabular text-[var(--accent-danger)] line-through">
+          removed
+        </span>
+      );
     }
 
     if (node.unsafeIntToken !== null) {
       return (
         <span
-          className="font-mono-tabular inline-flex items-center gap-1 rounded border border-[#262C38] bg-[#0F1115] px-2 py-0.5 text-[#E5E7EB]"
+          className="font-mono-tabular inline-flex items-center gap-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2 py-0.5 text-[var(--ink-primary)]"
           title="64-bit integer outside JS safe integer range — read-only to prevent IEEE-754 precision loss"
         >
-          <Lock className="h-3 w-3 text-[#9CA3AF]" />
+          <Lock className="h-3 w-3 text-[var(--ink-muted)]" strokeWidth={1.6} />
           {node.unsafeIntToken}
         </span>
       );
@@ -377,7 +379,7 @@ export function JsonTreeEditor({
 
     if (node.isPushed) {
       return (
-        <span className="font-mono-tabular text-[#7AC79E]">
+        <span className="font-mono-tabular text-[var(--accent-turf)]">
           {JSON.stringify(node.value)}
         </span>
       );
@@ -392,9 +394,9 @@ export function JsonTreeEditor({
             type="checkbox"
             checked={node.value}
             onChange={(e) => dirty.stageSet(node.pointer, baseVal, e.target.checked)}
-            className="accent-[#3B6EA5]"
+            className="h-3.5 w-3.5 accent-[#CFA349]"
           />
-          <span className="font-mono-tabular text-[#E5E7EB]">
+          <span className="font-mono-tabular text-[var(--ink-primary)]">
             {node.value ? "true" : "false"}
           </span>
         </label>
@@ -417,7 +419,7 @@ export function JsonTreeEditor({
               dirty.stageSet(node.pointer, baseVal, parsed);
             }
           }}
-          className="font-mono-tabular w-40 rounded border border-[#262C38] bg-[#0F1115] px-2 py-0.5 text-xs text-[#E5E7EB] focus:border-[#3B6EA5] focus:outline-none"
+          className="font-mono-tabular h-[24px] w-40 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
         />
       );
     }
@@ -429,26 +431,26 @@ export function JsonTreeEditor({
           aria-label={`Edit ${node.pointer}`}
           value={node.value}
           onChange={(e) => dirty.stageSet(node.pointer, baseVal, e.target.value)}
-          className="font-mono-tabular w-64 rounded border border-[#262C38] bg-[#0F1115] px-2 py-0.5 text-xs text-[#E5E7EB] focus:border-[#3B6EA5] focus:outline-none"
+          className="font-mono-tabular h-[24px] w-64 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
         />
       );
     }
 
     if (node.value === null) {
       return (
-        <div className="inline-flex items-center gap-2">
-          <span className="font-mono-tabular text-[#9CA3AF]">null</span>
+        <div className="inline-flex items-center gap-1.5">
+          <span className="font-mono-tabular text-[var(--ink-muted)]">null</span>
           <button
             type="button"
             onClick={() => dirty.stageSet(node.pointer, baseVal, "")}
-            className="rounded border border-[#262C38] bg-[#161920] px-1.5 py-0.5 text-[10px] text-[#9CA3AF] hover:border-[#3B6EA5] hover:text-[#E5E7EB]"
+            className="rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)]"
           >
             Set string
           </button>
           <button
             type="button"
             onClick={() => dirty.stageSet(node.pointer, baseVal, 0)}
-            className="rounded border border-[#262C38] bg-[#161920] px-1.5 py-0.5 text-[10px] text-[#9CA3AF] hover:border-[#3B6EA5] hover:text-[#E5E7EB]"
+            className="rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)]"
           >
             Set 0
           </button>
@@ -456,30 +458,33 @@ export function JsonTreeEditor({
       );
     }
 
-    return <span className="font-mono-tabular text-[#9CA3AF]">{String(node.value)}</span>;
+    return <span className="font-mono-tabular text-[var(--ink-muted)]">{String(node.value)}</span>;
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 rounded border border-[#262C38] bg-[#161920] p-2.5 text-xs">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-canvas)]">
+      {/* Flat Toolbar */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-rail)]/60 px-5 py-2 text-xs">
         <div className="relative min-w-60 flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#9CA3AF]" />
+          <Search
+            className="pointer-events-none absolute left-2.5 top-[7px] h-3.5 w-3.5 text-[var(--ink-muted)]"
+            strokeWidth={1.6}
+          />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search JSON key, pointer, or value (e.g. LastPosComp, Prestige, Journal)..."
-            className="w-full rounded border border-[#262C38] bg-[#0F1115] py-1.5 pl-8 pr-8 text-xs text-[#E5E7EB] focus:border-[#3B6EA5] focus:outline-none"
+            className="h-[28px] w-full rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-8 pr-8 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-ochre)] focus:outline-none"
           />
           {search ? (
             <button
               type="button"
               onClick={() => setSearch("")}
-              className="absolute right-2 top-1.5 rounded p-0.5 text-[#9CA3AF] hover:text-[#E5E7EB]"
+              className="absolute right-2 top-1.5 rounded-[2px] p-0.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
               aria-label="Clear search"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-3.5 w-3.5" strokeWidth={1.6} />
             </button>
           ) : null}
         </div>
@@ -493,51 +498,54 @@ export function JsonTreeEditor({
             setNewRawVal("");
             setAddError(null);
           }}
-          className="inline-flex items-center gap-1 rounded border border-[#262C38] bg-[#1D222C] px-2.5 py-1.5 text-xs text-[#E5E7EB] hover:border-[#3B6EA5]"
+          className="inline-flex h-[28px] items-center gap-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)]"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
           Add Root Key
         </button>
 
         <button
           type="button"
           onClick={() => setExpanded(new Set([""]))}
-          className="rounded border border-[#262C38] bg-[#1D222C] px-2.5 py-1.5 text-xs text-[#9CA3AF] hover:text-[#E5E7EB]"
+          className="h-[28px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink-primary)]"
         >
           Collapse All
         </button>
 
-        <span className="font-mono-tabular ml-auto text-[11px] text-[#9CA3AF]">
+        <span className="font-mono-tabular ml-auto text-[11px] text-[var(--ink-muted)]">
           {rows.length} visible row(s){searchTruncated ? " (capped at 600 matches)" : ""}
         </span>
       </div>
 
-      {/* Add Key / Array Item Inline Form */}
+      {/* Add Key / Array Item Inline Panel */}
       {addingAt ? (
-        <div className="flex flex-wrap items-end gap-2 rounded border border-[#3B6EA5]/60 bg-[#161920] p-3 text-xs">
-          <div className="w-full font-mono-tabular text-[11px] text-[#9CA3AF]">
-            Target: {addingAt.pointer || "/ (root)"} ({addingAt.isArray ? "push array item" : "set object key"})
+        <div className="flex shrink-0 flex-wrap items-end gap-2 border-b border-[var(--accent-ochre)]/50 bg-[var(--bg-surface)] px-5 py-3 text-xs">
+          <div className="font-mono-tabular w-full text-[11px] text-[var(--ink-secondary)]">
+            Target: {addingAt.pointer || "/ (root)"} (
+            {addingAt.isArray ? "push array item" : "set object key"})
           </div>
 
           {!addingAt.isArray ? (
             <div className="min-w-40">
-              <label className="mb-1 block text-[11px] text-[#9CA3AF]">Key Name</label>
+              <label className="mb-1 block text-[11px] text-[var(--ink-secondary)]">
+                Key Name
+              </label>
               <input
                 type="text"
                 value={newKey}
                 onChange={(e) => setNewKey(e.target.value)}
                 placeholder="NewKey"
-                className="font-mono-tabular w-full rounded border border-[#262C38] bg-[#0F1115] px-2 py-1 text-xs text-[#E5E7EB]"
+                className="font-mono-tabular h-[28px] w-full rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
               />
             </div>
           ) : null}
 
           <div>
-            <label className="mb-1 block text-[11px] text-[#9CA3AF]">Type</label>
+            <label className="mb-1 block text-[11px] text-[var(--ink-secondary)]">Type</label>
             <select
               value={newType}
               onChange={(e) => setNewType(e.target.value as NewValueType)}
-              className="rounded border border-[#262C38] bg-[#0F1115] px-2 py-1 text-xs text-[#E5E7EB]"
+              className="h-[28px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
             >
               <option value="string">string</option>
               <option value="int">int</option>
@@ -551,12 +559,12 @@ export function JsonTreeEditor({
 
           {newType !== "null" && newType !== "array" && newType !== "object" ? (
             <div className="min-w-44 flex-1">
-              <label className="mb-1 block text-[11px] text-[#9CA3AF]">Value</label>
+              <label className="mb-1 block text-[11px] text-[var(--ink-secondary)]">Value</label>
               {newType === "bool" ? (
                 <select
                   value={newRawVal || "true"}
                   onChange={(e) => setNewRawVal(e.target.value)}
-                  className="font-mono-tabular w-full rounded border border-[#262C38] bg-[#0F1115] px-2 py-1 text-xs text-[#E5E7EB]"
+                  className="font-mono-tabular h-[28px] w-full rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
                 >
                   <option value="true">true</option>
                   <option value="false">false</option>
@@ -567,7 +575,7 @@ export function JsonTreeEditor({
                   value={newRawVal}
                   onChange={(e) => setNewRawVal(e.target.value)}
                   placeholder={newType === "string" ? "value" : "0"}
-                  className="font-mono-tabular w-full rounded border border-[#262C38] bg-[#0F1115] px-2 py-1 text-xs text-[#E5E7EB]"
+                  className="font-mono-tabular h-[28px] w-full rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
                 />
               )}
             </div>
@@ -576,25 +584,27 @@ export function JsonTreeEditor({
           <button
             type="button"
             onClick={handleConfirmAdd}
-            className="rounded border border-[#3B6EA5] bg-[#3B6EA5] px-3 py-1 text-xs font-medium text-[#E5E7EB] hover:bg-[#467CB7]"
+            className="h-[28px] rounded-[2px] border border-[var(--accent-ochre)] bg-[var(--accent-ochre)] px-3 text-xs font-semibold text-[#0E1411] hover:brightness-110"
           >
             Stage Add
           </button>
           <button
             type="button"
             onClick={() => setAddingAt(null)}
-            className="rounded border border-[#262C38] bg-[#1D222C] px-2.5 py-1 text-xs text-[#9CA3AF] hover:text-[#E5E7EB]"
+            className="h-[28px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
           >
             Cancel
           </button>
-          {addError ? <p className="w-full text-[11px] text-[#F2A7A7]">{addError}</p> : null}
+          {addError ? (
+            <p className="w-full text-[11px] text-[var(--accent-danger)]">{addError}</p>
+          ) : null}
         </div>
       ) : null}
 
-      {/* Virtualized Tree */}
+      {/* Full-Height Virtualized Tree */}
       <div
         ref={scrollRef}
-        className="h-[60vh] overflow-auto rounded border border-[#262C38] bg-[#161920]"
+        className="min-h-0 flex-1 overflow-auto bg-[var(--bg-canvas)]"
       >
         <div
           style={{
@@ -617,27 +627,29 @@ export function JsonTreeEditor({
                   width: "100%",
                   height: `${vRow.size}px`,
                   transform: `translateY(${vRow.start}px)`,
-                  paddingLeft: `${12 + node.depth * 18}px`,
+                  paddingLeft: `${16 + node.depth * 18}px`,
                 }}
-                className={`flex items-center gap-2 border-b border-[#262C38]/40 pr-3 text-xs ${
+                className={`flex items-center gap-2 border-b border-[var(--border-subtle)] pr-4 text-xs transition-colors ${
                   node.isRemoved
-                    ? "bg-[#B83232]/10"
+                    ? "bg-[var(--accent-danger)]/10 shadow-[inset_2px_0_0_var(--accent-danger)]"
                     : node.isDirty
-                      ? "bg-[#3B6EA5]/12"
-                      : "hover:bg-[#1D222C]/50"
+                      ? "bg-[var(--accent-ochre-dim)] shadow-[inset_2px_0_0_var(--accent-ochre)]"
+                      : "hover:bg-[var(--bg-surface)]"
                 }`}
               >
                 {node.isContainer && query.length === 0 ? (
                   <button
                     type="button"
                     onClick={() => toggleExpand(node.pointer)}
-                    className="rounded p-0.5 text-[#9CA3AF] hover:bg-[#1D222C] hover:text-[#E5E7EB]"
-                    aria-label={node.isExpanded ? `Collapse ${node.keyLabel}` : `Expand ${node.keyLabel}`}
+                    className="rounded-[2px] p-0.5 text-[var(--ink-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--ink-primary)]"
+                    aria-label={
+                      node.isExpanded ? `Collapse ${node.keyLabel}` : `Expand ${node.keyLabel}`
+                    }
                   >
                     {node.isExpanded ? (
-                      <ChevronDown className="h-3.5 w-3.5" />
+                      <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.6} />
                     ) : (
-                      <ChevronRight className="h-3.5 w-3.5" />
+                      <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.6} />
                     )}
                   </button>
                 ) : (
@@ -647,17 +659,17 @@ export function JsonTreeEditor({
                 <span
                   className={`font-mono-tabular shrink-0 font-medium ${
                     node.isRemoved
-                      ? "text-[#9CA3AF] line-through"
+                      ? "text-[var(--ink-muted)] line-through"
                       : node.isPushed
-                        ? "text-[#7AC79E]"
-                        : "text-[#E5E7EB]"
+                        ? "text-[var(--accent-turf)]"
+                        : "text-[var(--ink-primary)]"
                   }`}
                   title={node.pointer}
                 >
                   {query.length > 0 ? node.pointer : node.keyLabel}
                 </span>
 
-                <span className="font-mono-tabular shrink-0 rounded bg-[#0F1115] px-1.5 py-0.5 text-[10px] text-[#9CA3AF]">
+                <span className="font-mono-tabular shrink-0 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] text-[var(--ink-muted)]">
                   {typeBadge}
                 </span>
 
@@ -669,7 +681,7 @@ export function JsonTreeEditor({
                     {renderPrimitiveEditor(node)}
                   </div>
                 ) : (
-                  <span className="font-mono-tabular text-[11px] text-[#9CA3AF]">
+                  <span className="font-mono-tabular text-[11px] text-[var(--ink-muted)]">
                     {node.isArray ? `[${node.childCount}]` : `{${node.childCount}}`}
                   </span>
                 )}
@@ -686,9 +698,9 @@ export function JsonTreeEditor({
                         setAddError(null);
                       }}
                       title={node.isArray ? "Push array element" : "Add object key"}
-                      className="rounded p-1 text-[#9CA3AF] hover:bg-[#1D222C] hover:text-[#E5E7EB]"
+                      className="rounded-[2px] p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-ochre)]"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
                     </button>
                   ) : null}
 
@@ -697,9 +709,9 @@ export function JsonTreeEditor({
                       type="button"
                       onClick={() => dirty.revertPointer(node.pointer)}
                       title="Revert staged change"
-                      className="rounded p-1 text-[#9CC2EC] hover:bg-[#1D222C]"
+                      className="rounded-[2px] p-1 text-[var(--accent-ochre)] hover:bg-[var(--bg-elevated)]"
                     >
-                      <RotateCcw className="h-3.5 w-3.5" />
+                      <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
                     </button>
                   ) : null}
 
@@ -710,9 +722,9 @@ export function JsonTreeEditor({
                         dirty.stageRemove(node.pointer, getByPointer(baseDoc, node.pointer))
                       }
                       title="Remove key / element"
-                      className="rounded p-1 text-[#9CA3AF] hover:bg-[#1D222C] hover:text-[#F2A7A7]"
+                      className="rounded-[2px] p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-elevated)] hover:text-[var(--accent-danger)]"
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
+                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
                     </button>
                   ) : null}
                 </div>

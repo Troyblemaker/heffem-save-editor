@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import {
   Briefcase,
   Crown,
@@ -19,21 +18,17 @@ export function DirectionPresets({
   baseDoc,
   clubUid,
   dirty,
+  onFeedback,
 }: {
   activeTab: Exclude<DirectionTab, "raw">;
   baseDoc: unknown;
   clubUid: string;
   dirty: DirtyStore;
+  onFeedback: (msg: string) => void;
 }) {
-  const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    setToast(null);
-  }, [activeTab]);
-
   const stageAndAnnounce = (label: string, patches: DirtyPatch[]) => {
     const count = dirty.stageBatch(patches);
-    setToast(
+    onFeedback(
       count > 0
         ? `Staged ${count} change(s) from "${label}". Review & Apply to save.`
         : `No changes needed for "${label}".`,
@@ -239,84 +234,65 @@ export function DirectionPresets({
   };
 
   const btnCls =
-    "inline-flex items-center gap-1.5 rounded border border-[#262C38] bg-[#161920] px-2.5 py-1.5 text-xs font-medium text-[#E5E7EB] transition-colors hover:border-[#3B6EA5] hover:bg-[#1D222C]";
+    "inline-flex h-[28px] items-center gap-1.5 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)]";
 
   return (
-    <div className="space-y-1.5 border-b border-[#262C38] bg-[#0F1115] px-4 py-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-          Presets
-        </span>
-
-        {activeTab === "board" ? (
-          <>
-            <button type="button" onClick={handleMaxRelations} className={btnCls}>
-              <Heart className="h-3.5 w-3.5 text-[#3B6EA5]" />
-              Max All Relations &amp; Atmosphere
-            </button>
-            <button type="button" onClick={handleResetCooldowns} className={btnCls}>
-              <RotateCcw className="h-3.5 w-3.5 text-[#3B6EA5]" />
-              Reset Annual Cooldowns
-            </button>
-          </>
-        ) : null}
-
-        {activeTab === "ownership" ? (
-          <button type="button" onClick={handleUnlockMajorityControl} className={btnCls}>
-            <Crown className="h-3.5 w-3.5 text-[#7AC79E]" />
-            Unlock Majority Control (51% + Unsackable)
+    <>
+      {activeTab === "board" ? (
+        <>
+          <button type="button" onClick={handleMaxRelations} className={btnCls}>
+            <Heart className="h-3.5 w-3.5" strokeWidth={1.6} />
+            Max Relations &amp; Atmosphere
           </button>
-        ) : null}
-
-        {activeTab === "buildings" ? (
-          <>
-            <button
-              type="button"
-              onClick={handleCompleteWorksNextMonth}
-              title="Advances active projects to one month before completion so Heffem applies the changes cleanly in FM27 next month."
-              className={btnCls}
-            >
-              <Hammer className="h-3.5 w-3.5 text-[#7AC79E]" />
-              Finish Active Works Next Month
-            </button>
-            <button type="button" onClick={handleReopenStands} className={btnCls}>
-              <Wrench className="h-3.5 w-3.5 text-[#3B6EA5]" />
-              Reopen Closed Stands &amp; Zero Age
-            </button>
-          </>
-        ) : null}
-
-        {activeTab === "staff" ? (
-          <button type="button" onClick={handleMaxDirectorsDigital} className={btnCls}>
-            <Briefcase className="h-3.5 w-3.5 text-[#3B6EA5]" />
-            Max All Directors &amp; Digital Reach
+          <button type="button" onClick={handleResetCooldowns} className={btnCls}>
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
+            Reset Cooldowns
           </button>
-        ) : null}
+        </>
+      ) : null}
 
-        {activeTab === "partners" ? (
+      {activeTab === "ownership" ? (
+        <button type="button" onClick={handleUnlockMajorityControl} className={btnCls}>
+          <Crown className="h-3.5 w-3.5" strokeWidth={1.6} />
+          Unlock Majority (51% + Unsackable)
+        </button>
+      ) : null}
+
+      {activeTab === "buildings" ? (
+        <>
           <button
             type="button"
-            onClick={handleMaxPartnersFansAffiliates}
+            onClick={handleCompleteWorksNextMonth}
+            title="Advances active projects to one month before completion so Heffem applies the changes cleanly in FM27 next month."
             className={btnCls}
           >
-            <Handshake className="h-3.5 w-3.5 text-[#3B6EA5]" />
-            Max Partner, Fan &amp; Affiliate Standing
+            <Hammer className="h-3.5 w-3.5" strokeWidth={1.6} />
+            Finish Works Next Month
           </button>
-        ) : null}
-      </div>
-
-      {toast ? (
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-mono-tabular text-[11px] text-[#7AC79E]">{toast}</p>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="text-[11px] text-[#9CA3AF] hover:text-[#E5E7EB]"
-          >
-            Dismiss
+          <button type="button" onClick={handleReopenStands} className={btnCls}>
+            <Wrench className="h-3.5 w-3.5" strokeWidth={1.6} />
+            Reopen Closed Stands
           </button>
-        </div>
+        </>
       ) : null}
-    </div>
+
+      {activeTab === "staff" ? (
+        <button type="button" onClick={handleMaxDirectorsDigital} className={btnCls}>
+          <Briefcase className="h-3.5 w-3.5" strokeWidth={1.6} />
+          Max Directors &amp; Digital
+        </button>
+      ) : null}
+
+      {activeTab === "partners" ? (
+        <button
+          type="button"
+          onClick={handleMaxPartnersFansAffiliates}
+          className={btnCls}
+        >
+          <Handshake className="h-3.5 w-3.5" strokeWidth={1.6} />
+          Max Partners, Fans &amp; Affiliates
+        </button>
+      ) : null}
+    </>
   );
 }

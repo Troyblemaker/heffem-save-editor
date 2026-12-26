@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Award, Compass, Eye, RotateCcw, UserCheck } from "lucide-react";
 import type { DirtyPatch, DirtyStore } from "@/state/dirtyStore";
 import { buildPointer, getByPointer } from "@/utils/jsonPointer";
@@ -47,22 +46,18 @@ export function AcademyPresets({
   clubUid,
   selectedKidIndices,
   dirty,
+  onFeedback,
 }: {
   activeTab: "club" | "network" | "kids";
   baseDoc: unknown;
   clubUid: string;
   selectedKidIndices: ReadonlySet<number>;
   dirty: DirtyStore;
+  onFeedback: (msg: string) => void;
 }) {
-  const [toast, setToast] = useState<string | null>(null);
-
-  useEffect(() => {
-    setToast(null);
-  }, [activeTab]);
-
   const stageAndAnnounce = (label: string, patches: DirtyPatch[]) => {
     const count = dirty.stageBatch(patches);
-    setToast(
+    onFeedback(
       count > 0
         ? `Staged ${count} change(s) from "${label}". Review & Apply to save.`
         : `No changes needed for "${label}" (already at target values).`,
@@ -172,9 +167,9 @@ export function AcademyPresets({
 
   const maxKidsButtonLabel =
     selectedCount === 1 && singleSelectedName
-      ? `Max Selected Kid: ${singleSelectedName}`
+      ? `Max Selected: ${singleSelectedName}`
       : selectedCount > 1
-        ? `Max Selected Kids (${selectedCount})`
+        ? `Max Selected (${selectedCount})`
         : "Max Selected Kids";
 
   const handleMaxSelectedKids = () => {
@@ -192,71 +187,52 @@ export function AcademyPresets({
   };
 
   const btnCls =
-    "inline-flex items-center gap-1.5 rounded border border-[#262C38] bg-[#161920] px-2.5 py-1.5 text-xs font-medium text-[#E5E7EB] transition-colors hover:border-[#3B6EA5] hover:bg-[#1D222C] disabled:cursor-not-allowed disabled:opacity-40";
+    "inline-flex h-[28px] items-center gap-1.5 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 text-[11px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-[var(--border-strong)] disabled:hover:text-[var(--ink-primary)]";
 
   return (
-    <div className="space-y-1.5 border-b border-[#262C38] bg-[#0F1115] px-4 py-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-          Presets
-        </span>
-
-        {activeTab === "club" ? (
-          <>
-            <button type="button" onClick={handleMaxCentre} className={btnCls}>
-              <Award className="h-3.5 w-3.5 text-[#3B6EA5]" />
-              Max Centre &amp; Prestige
-            </button>
-            <button type="button" onClick={handleResetScouting} className={btnCls}>
-              <RotateCcw className="h-3.5 w-3.5 text-[#3B6EA5]" />
-              Reset Scouting Counters
-            </button>
-          </>
-        ) : null}
-
-        {activeTab === "network" ? (
-          <button type="button" onClick={handleExtendNetwork} className={btnCls}>
-            <Compass className="h-3.5 w-3.5 text-[#3B6EA5]" />
-            Extend All Partners +5 Years
+    <>
+      {activeTab === "club" ? (
+        <>
+          <button type="button" onClick={handleMaxCentre} className={btnCls}>
+            <Award className="h-3.5 w-3.5" strokeWidth={1.6} />
+            Max Centre &amp; Prestige
           </button>
-        ) : null}
+          <button type="button" onClick={handleResetScouting} className={btnCls}>
+            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
+            Reset Scouting Counters
+          </button>
+        </>
+      ) : null}
 
-        {activeTab === "kids" ? (
-          <>
-            <button type="button" onClick={handleUnlockScouted} className={btnCls}>
-              <Eye className="h-3.5 w-3.5 text-[#3B6EA5]" />
-              Unlock All Scouted Knowledge
-            </button>
-            <button
-              type="button"
-              onClick={handleMaxSelectedKids}
-              disabled={selectedCount === 0}
-              title={
-                selectedCount === 0
-                  ? "Select one or more players using the checkboxes in the Kids table first."
-                  : "Raises Talent, Determination, Leadership, Morale, Knowledge, and positive hidden traits while keeping Controversy low (2.0)."
-              }
-              className={btnCls}
-            >
-              <UserCheck className="h-3.5 w-3.5 text-[#7AC79E]" />
-              {maxKidsButtonLabel}
-            </button>
-          </>
-        ) : null}
-      </div>
+      {activeTab === "network" ? (
+        <button type="button" onClick={handleExtendNetwork} className={btnCls}>
+          <Compass className="h-3.5 w-3.5" strokeWidth={1.6} />
+          Extend All Partners +5 Years
+        </button>
+      ) : null}
 
-      {toast ? (
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-mono-tabular text-[11px] text-[#7AC79E]">{toast}</p>
+      {activeTab === "kids" ? (
+        <>
+          <button type="button" onClick={handleUnlockScouted} className={btnCls}>
+            <Eye className="h-3.5 w-3.5" strokeWidth={1.6} />
+            Unlock All Scouted
+          </button>
           <button
             type="button"
-            onClick={() => setToast(null)}
-            className="text-[11px] text-[#9CA3AF] hover:text-[#E5E7EB]"
+            onClick={handleMaxSelectedKids}
+            disabled={selectedCount === 0}
+            title={
+              selectedCount === 0
+                ? "Select one or more players using the checkboxes in the Kids table first."
+                : "Raises Talent, Determination, Leadership, Morale, Knowledge, and positive hidden traits while keeping Controversy low (2.0)."
+            }
+            className={btnCls}
           >
-            Dismiss
+            <UserCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
+            {maxKidsButtonLabel}
           </button>
-        </div>
+        </>
       ) : null}
-    </div>
+    </>
   );
 }

@@ -9,10 +9,12 @@ import {
   STORE_LABELS,
 } from "@/data/fieldMeta";
 import {
+  EntityFrame,
   FieldRow,
+  LedgerGrid,
   NumberInput,
   RecordNumberGrid,
-  SectionCard,
+  SectionBlock,
   SelectInput,
   SliderInput,
   TextInput,
@@ -99,12 +101,12 @@ export function StaffCommercialTab({
   const contentPlanMeta = metaOf("ContentPlan");
 
   return (
-    <div className="space-y-4">
-      <SectionCard
+    <div className="space-y-7">
+      <SectionBlock
         title="Executive Directors"
         description="Hire quality, names, and salaries for the six front-office director posts."
       >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
           {DIRECTOR_ROLE_LABELS.map((roleLabel, roleId) => {
             const lvlPtr = ptr("Staff", roleId);
             const payPtr = ptr("StaffPay", roleId);
@@ -113,11 +115,7 @@ export function StaffCommercialTab({
             const sincePtr = ptr("StaffSince", roleId);
 
             return (
-              <div
-                key={roleId}
-                className="space-y-2 rounded border border-[#262C38] bg-[#0F1115] p-3"
-              >
-                <p className="text-xs font-semibold text-[#E5E7EB]">{roleLabel}</p>
+              <EntityFrame key={roleId} title={roleLabel}>
                 <FieldRow
                   label={staffTierMeta.label}
                   tooltip={staffTierMeta.tooltip}
@@ -158,7 +156,7 @@ export function StaffCommercialTab({
                   />
                 </FieldRow>
                 {mode === "advanced" ? (
-                  <div className="grid grid-cols-2 gap-2">
+                  <>
                     <FieldRow
                       label={staffProfileMeta.label}
                       tooltip={staffProfileMeta.tooltip}
@@ -184,16 +182,16 @@ export function StaffCommercialTab({
                         onChange={(v) => setVal(sincePtr, v)}
                       />
                     </FieldRow>
-                  </div>
+                  </>
                 ) : null}
-              </div>
+              </EntityFrame>
             );
           })}
         </div>
-      </SectionCard>
+      </SectionBlock>
 
-      <SectionCard title="Digital Team, Social Platforms & Retail Stores">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <SectionBlock title="Digital Team, Social Platforms & Retail Stores">
+        <LedgerGrid columns={2}>
           <FieldRow
             label={digitalTeamMeta.label}
             tooltip={digitalTeamMeta.tooltip}
@@ -222,10 +220,12 @@ export function StaffCommercialTab({
               onChange={(v) => setVal(ptr("SocialBoost"), Math.round(v))}
             />
           </FieldRow>
-        </div>
+        </LedgerGrid>
 
-        <div className="mt-4">
-          <p className="mb-2 text-xs font-medium text-[#9CA3AF]">Social Platform Boosts</p>
+        <div className="mt-5">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+            Social Platform Boosts
+          </p>
           <RecordNumberGrid
             record={platformBoost}
             baseRecord={basePlatformBoost}
@@ -241,8 +241,8 @@ export function StaffCommercialTab({
           />
         </div>
 
-        <div className="mt-4">
-          <p className="mb-2 text-xs font-medium text-[#9CA3AF]">
+        <div className="mt-5">
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
             Official Club Stores (0 = closed)
           </p>
           <RecordNumberGrid
@@ -258,10 +258,10 @@ export function StaffCommercialTab({
             isDirty={(p) => dirty.isDirty(p)}
           />
         </div>
-      </SectionCard>
+      </SectionBlock>
 
-      <SectionCard title="Club Foundation & Programs">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <SectionBlock title="Club Foundation & Programs">
+        <LedgerGrid columns={2}>
           <FieldRow
             label={foundationMeta.label}
             tooltip={foundationMeta.tooltip}
@@ -305,10 +305,10 @@ export function StaffCommercialTab({
               </FieldRow>
             </>
           ) : null}
-        </div>
+        </LedgerGrid>
 
         {foundationPrograms.length > 0 ? (
-          <div className="mt-3 space-y-2">
+          <div className="mt-4 space-y-2.5">
             {foundationPrograms.map((raw, idx) => {
               const rec = asRecord(raw) ?? {};
               const key = asString(rec["Key"], `prog-${idx}`);
@@ -316,106 +316,103 @@ export function StaffCommercialTab({
                 DIRECTION_ENUMS.foundation_programs.items[key] ?? humanizeKey(key);
               const fpPtr = (k: string) => ptr("FoundationPrograms", idx, k);
               return (
-                <div
-                  key={idx}
-                  className="grid grid-cols-1 gap-2 rounded border border-[#262C38] bg-[#0F1115] p-2.5 sm:grid-cols-3"
-                >
-                  <div className="flex flex-col justify-center">
-                    <span className="text-xs font-medium text-[#E5E7EB]">{label}</span>
-                  </div>
-                  <FieldRow
-                    label={progLevelMeta.label}
-                    tooltip={progLevelMeta.tooltip}
-                    dirty={dirty.isDirty(fpPtr("Level"))}
-                    onRevert={() => dirty.revertPointer(fpPtr("Level"))}
-                  >
-                    <NumberInput
-                      value={asNumber(getVal(fpPtr("Level")), 0)}
-                      min={0}
-                      ariaLabel={`${label} ${progLevelMeta.label}`}
-                      onChange={(v) => setVal(fpPtr("Level"), v)}
-                    />
-                  </FieldRow>
-                  <FieldRow
-                    label={progImpactMeta.label}
-                    tooltip={progImpactMeta.tooltip}
-                    dirty={dirty.isDirty(fpPtr("Impact"))}
-                    onRevert={() => dirty.revertPointer(fpPtr("Impact"))}
-                  >
-                    <NumberInput
-                      value={asNumber(getVal(fpPtr("Impact")), 0)}
-                      min={0}
-                      ariaLabel={`${label} ${progImpactMeta.label}`}
-                      onChange={(v) => setVal(fpPtr("Impact"), v)}
-                    />
-                  </FieldRow>
-                </div>
+                <EntityFrame key={idx} title={label}>
+                  <LedgerGrid columns={2}>
+                    <FieldRow
+                      label={progLevelMeta.label}
+                      tooltip={progLevelMeta.tooltip}
+                      dirty={dirty.isDirty(fpPtr("Level"))}
+                      onRevert={() => dirty.revertPointer(fpPtr("Level"))}
+                    >
+                      <NumberInput
+                        value={asNumber(getVal(fpPtr("Level")), 0)}
+                        min={0}
+                        ariaLabel={`${label} ${progLevelMeta.label}`}
+                        onChange={(v) => setVal(fpPtr("Level"), v)}
+                      />
+                    </FieldRow>
+                    <FieldRow
+                      label={progImpactMeta.label}
+                      tooltip={progImpactMeta.tooltip}
+                      dirty={dirty.isDirty(fpPtr("Impact"))}
+                      onRevert={() => dirty.revertPointer(fpPtr("Impact"))}
+                    >
+                      <NumberInput
+                        value={asNumber(getVal(fpPtr("Impact")), 0)}
+                        min={0}
+                        ariaLabel={`${label} ${progImpactMeta.label}`}
+                        onChange={(v) => setVal(fpPtr("Impact"), v)}
+                      />
+                    </FieldRow>
+                  </LedgerGrid>
+                </EntityFrame>
               );
             })}
           </div>
         ) : null}
-      </SectionCard>
+      </SectionBlock>
 
       {mode === "advanced" ? (
         <>
-          <SectionCard title={`Local Community Grants (${localAids.length})`}>
+          <SectionBlock title={`Local Community Grants (${localAids.length})`}>
             {localAids.length === 0 ? (
-              <p className="text-xs text-[#9CA3AF]">No local community grants recorded.</p>
+              <p className="py-2 text-xs text-[var(--ink-muted)]">
+                No local community grants recorded.
+              </p>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {localAids.map((_, idx) => {
                   const aPtr = (k: string) => ptr("LocalAids", idx, k);
                   return (
-                    <div
-                      key={idx}
-                      className="grid grid-cols-1 gap-2 rounded border border-[#262C38] bg-[#0F1115] p-2.5 sm:grid-cols-3"
-                    >
-                      <FieldRow
-                        label={aidEnMeta.label}
-                        tooltip={aidEnMeta.tooltip}
-                        dirty={dirty.isDirty(aPtr("En"))}
-                        onRevert={() => dirty.revertPointer(aPtr("En"))}
-                      >
-                        <ToggleInput
-                          checked={asBool(getVal(aPtr("En")), false)}
-                          onChange={(v) => setVal(aPtr("En"), v)}
-                        />
-                      </FieldRow>
-                      <FieldRow
-                        label={aidMonthlyMeta.label}
-                        tooltip={aidMonthlyMeta.tooltip}
-                        dirty={dirty.isDirty(aPtr("Monthly"))}
-                        onRevert={() => dirty.revertPointer(aPtr("Monthly"))}
-                      >
-                        <NumberInput
-                          value={asNumber(getVal(aPtr("Monthly")), 0)}
-                          min={0}
-                          ariaLabel={`Local Grant ${idx + 1} ${aidMonthlyMeta.label}`}
-                          onChange={(v) => setVal(aPtr("Monthly"), v)}
-                        />
-                      </FieldRow>
-                      <FieldRow
-                        label={aidLeftMeta.label}
-                        tooltip={aidLeftMeta.tooltip}
-                        dirty={dirty.isDirty(aPtr("Left"))}
-                        onRevert={() => dirty.revertPointer(aPtr("Left"))}
-                      >
-                        <NumberInput
-                          value={asNumber(getVal(aPtr("Left")), 0)}
-                          min={0}
-                          ariaLabel={`Local Grant ${idx + 1} ${aidLeftMeta.label}`}
-                          onChange={(v) => setVal(aPtr("Left"), v)}
-                        />
-                      </FieldRow>
-                    </div>
+                    <EntityFrame key={idx} title={`Local Grant #${idx + 1}`}>
+                      <LedgerGrid columns={2}>
+                        <FieldRow
+                          label={aidEnMeta.label}
+                          tooltip={aidEnMeta.tooltip}
+                          dirty={dirty.isDirty(aPtr("En"))}
+                          onRevert={() => dirty.revertPointer(aPtr("En"))}
+                        >
+                          <ToggleInput
+                            checked={asBool(getVal(aPtr("En")), false)}
+                            onChange={(v) => setVal(aPtr("En"), v)}
+                          />
+                        </FieldRow>
+                        <FieldRow
+                          label={aidMonthlyMeta.label}
+                          tooltip={aidMonthlyMeta.tooltip}
+                          dirty={dirty.isDirty(aPtr("Monthly"))}
+                          onRevert={() => dirty.revertPointer(aPtr("Monthly"))}
+                        >
+                          <NumberInput
+                            value={asNumber(getVal(aPtr("Monthly")), 0)}
+                            min={0}
+                            ariaLabel={`Local Grant ${idx + 1} ${aidMonthlyMeta.label}`}
+                            onChange={(v) => setVal(aPtr("Monthly"), v)}
+                          />
+                        </FieldRow>
+                        <FieldRow
+                          label={aidLeftMeta.label}
+                          tooltip={aidLeftMeta.tooltip}
+                          dirty={dirty.isDirty(aPtr("Left"))}
+                          onRevert={() => dirty.revertPointer(aPtr("Left"))}
+                        >
+                          <NumberInput
+                            value={asNumber(getVal(aPtr("Left")), 0)}
+                            min={0}
+                            ariaLabel={`Local Grant ${idx + 1} ${aidLeftMeta.label}`}
+                            onChange={(v) => setVal(aPtr("Left"), v)}
+                          />
+                        </FieldRow>
+                      </LedgerGrid>
+                    </EntityFrame>
                   );
                 })}
               </div>
             )}
-          </SectionCard>
+          </SectionBlock>
 
-          <SectionCard title="Content Strategy & Completed Campaigns">
-            <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <SectionBlock title="Content Strategy & Completed Campaigns">
+            <LedgerGrid columns={2} className="mb-4">
               <FieldRow
                 label={contentLineMeta.label}
                 tooltip={contentLineMeta.tooltip}
@@ -447,7 +444,7 @@ export function StaffCommercialTab({
                   }}
                 />
               </FieldRow>
-            </div>
+            </LedgerGrid>
             <RecordNumberGrid
               record={campaignsDone}
               baseRecord={baseCampaignsDone}
@@ -458,7 +455,7 @@ export function StaffCommercialTab({
               onRevert={(p) => dirty.revertPointer(p)}
               isDirty={(p) => dirty.isDirty(p)}
             />
-          </SectionCard>
+          </SectionBlock>
         </>
       ) : null}
     </div>

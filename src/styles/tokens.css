@@ -1,0 +1,26 @@
+:root {
+  /* Surfaces (zero blue tint — Tactical Pitch & Chalk) */
+  --bg-canvas: #0E1411;
+  --bg-rail: #111915;
+  --bg-surface: #141D18;
+  --bg-elevated: #1B2620;
+
+  /* Borders & Ledger Rules */
+  --border-subtle: #233029;
+  --border-strong: #33473C;
+
+  /* Ink */
+  --ink-primary: #EAECE8;
+  --ink-secondary: #9DB0A5;
+  --ink-muted: #6E8277;
+
+  /* Accents (restrained, high-contrast) */
+  --accent-ochre: #CFA349;
+  --accent-ochre-dim: rgba(207, 163, 73, 0.14);
+  --accent-turf: #4EA874;
+  --accent-danger: #D4624B;
+
+  /* Typography */
+  --font-sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}

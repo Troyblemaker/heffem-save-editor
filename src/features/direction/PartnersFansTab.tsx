@@ -1,10 +1,12 @@
 import { DIRECTION_ENUMS, getPartnerLabel } from "@/data/enums";
 import { DIRECTION_FIELD_META, humanizeKey } from "@/data/fieldMeta";
 import {
+  EntityFrame,
   FieldRow,
+  LedgerGrid,
   NumberInput,
   RecordNumberGrid,
-  SectionCard,
+  SectionBlock,
   SelectInput,
   SliderInput,
   TextInput,
@@ -82,30 +84,24 @@ export function PartnersFansTab({
   const affRefusedMeta = metaOf("AffRefused");
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-7">
       {/* Commercial Partners */}
-      <SectionCard
+      <SectionBlock
         title={`Commercial Partners (${Object.keys(partners).length})`}
         description="Active sponsorship agreements, satisfaction levels, and objective bonus tracking."
       >
         {Object.keys(partners).length === 0 ? (
-          <p className="text-xs text-[#9CA3AF]">No active sponsor partners.</p>
+          <p className="py-2 text-xs text-[var(--ink-muted)]">No active sponsor partners.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {Object.entries(partners).map(([key, raw]) => {
               const rec = asRecord(raw) ?? {};
               const typeId = asNumber(rec["Type"], 0);
               const partnerLabel = getPartnerLabel(key, typeId, dealNames);
               const pPtr = (f: string) => ptr("Partners", key, f);
               return (
-                <div
-                  key={key}
-                  className="rounded border border-[#262C38] bg-[#0F1115] p-3"
-                >
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#E5E7EB]">{partnerLabel}</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <EntityFrame key={key} title={partnerLabel}>
+                  <LedgerGrid columns={2}>
                     <FieldRow
                       label={partnerSatMeta.label}
                       tooltip={partnerSatMeta.tooltip}
@@ -139,30 +135,34 @@ export function PartnersFansTab({
                         </FieldRow>
                       );
                     })}
-                  </div>
-                </div>
+                  </LedgerGrid>
+                </EntityFrame>
               );
             })}
           </div>
         )}
-      </SectionCard>
+      </SectionBlock>
 
       {/* Fan Groups */}
-      <SectionCard title={`Fan Groups (${fanGroups.length})`}>
+      <SectionBlock title={`Fan Groups (${fanGroups.length})`}>
         {fanGroups.length === 0 ? (
-          <p className="text-xs text-[#9CA3AF]">No fan groups recorded.</p>
+          <p className="py-2 text-xs text-[var(--ink-muted)]">No fan groups recorded.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {fanGroups.map((raw, idx) => {
               const rec = asRecord(raw) ?? {};
               const fgPtr = (f: string) => ptr("FanGroups", idx, f);
+              const fgName = asString(getVal(fgPtr("Name")), "") || `Fan Group #${idx + 1}`;
               const promises = asArray(rec["Promises"]);
               return (
-                <div
+                <EntityFrame
                   key={idx}
-                  className="rounded border border-[#262C38] bg-[#0F1115] p-3"
+                  title={fgName}
+                  subtitle={
+                    promises.length > 0 ? `${promises.length} active promise(s)` : undefined
+                  }
                 >
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                  <LedgerGrid columns={2}>
                     <FieldRow
                       label={fgNameMeta.label}
                       tooltip={fgNameMeta.tooltip}
@@ -262,24 +262,24 @@ export function PartnersFansTab({
                         </FieldRow>
                       );
                     })}
-                  </div>
+                  </LedgerGrid>
                   {promises.length > 0 ? (
-                    <p className="mt-2 text-[11px] text-[#9CA3AF]">
-                      Active Promises: {promises.length} (enable Developer Mode in Settings to
-                      inspect in Raw JSON)
+                    <p className="py-2 pl-2.5 text-[11px] text-[var(--ink-muted)]">
+                      Enable Developer Mode in Settings to inspect raw promise entries in Raw JSON.
                     </p>
                   ) : null}
-                </div>
+                </EntityFrame>
               );
             })}
           </div>
         )}
-      </SectionCard>
+      </SectionBlock>
 
       {/* Parent & Affiliate Standing */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <SectionCard title="Parent Club Standing">
+      <div className="grid grid-cols-1 gap-7 lg:grid-cols-2">
+        <SectionBlock title="Parent Club Standing">
           <RecordNumberGrid
+            columns={1}
             record={parentRel}
             baseRecord={baseParentRel}
             basePointer={parentRelPtr}
@@ -291,10 +291,11 @@ export function PartnersFansTab({
             onRevert={(p) => dirty.revertPointer(p)}
             isDirty={(p) => dirty.isDirty(p)}
           />
-        </SectionCard>
+        </SectionBlock>
 
-        <SectionCard title="Affiliate Club Satisfaction">
+        <SectionBlock title="Affiliate Club Satisfaction">
           <RecordNumberGrid
+            columns={1}
             record={affSat}
             baseRecord={baseAffSat}
             basePointer={affSatPtr}
@@ -306,20 +307,22 @@ export function PartnersFansTab({
             onRevert={(p) => dirty.revertPointer(p)}
             isDirty={(p) => dirty.isDirty(p)}
           />
-        </SectionCard>
+        </SectionBlock>
       </div>
 
       {/* Advanced: Affiliate Link Agreements & Refusals */}
       {mode === "advanced" ? (
         <>
-          <SectionCard
+          <SectionBlock
             title={`Affiliate Link Agreements (${Object.keys(defLinks).length})`}
             description="Toggle individual partnership perks or apply a standard affiliation preset."
           >
             {Object.keys(defLinks).length === 0 ? (
-              <p className="text-xs text-[#9CA3AF]">No affiliate link agreements recorded.</p>
+              <p className="py-2 text-xs text-[var(--ink-muted)]">
+                No affiliate link agreements recorded.
+              </p>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {Object.keys(defLinks).map((clubKey) => {
                   const maskPtr = ptr("DefinitiveLinks", clubKey, 1);
                   const perkMask = asNumber(getVal(maskPtr), 0);
@@ -330,62 +333,58 @@ export function PartnersFansTab({
                   };
 
                   return (
-                    <div
+                    <EntityFrame
                       key={clubKey}
-                      className="space-y-2.5 rounded border border-[#262C38] bg-[#0F1115] p-3"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono-tabular text-xs font-medium text-[#E5E7EB]">
-                          Affiliate Club #{clubKey}
-                        </span>
-                        <div className="flex items-center gap-1.5">
+                      title={`Affiliate Club #${clubKey}`}
+                      actions={
+                        <div className="flex flex-wrap items-center gap-1.5">
                           {Object.entries(DIRECTION_ENUMS.affiliations_bitmask.presets).map(
                             ([presetName, presetVal]) => (
                               <button
                                 key={presetName}
                                 type="button"
                                 onClick={() => setVal(maskPtr, presetVal)}
-                                className="rounded border border-[#262C38] bg-[#161920] px-2 py-0.5 text-[11px] text-[#9CA3AF] hover:border-[#3B6EA5] hover:text-[#E5E7EB]"
+                                className="h-[24px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[10px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)]"
                               >
                                 {presetName}
                               </button>
                             ),
                           )}
                         </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+                      }
+                    >
+                      <div className="grid grid-cols-2 gap-1.5 py-2 sm:grid-cols-3 lg:grid-cols-4">
                         {DIRECTION_ENUMS.affiliations_bitmask.flags.map((flag) => {
                           const active = (perkMask & flag.bit) !== 0;
                           return (
                             <label
                               key={flag.bit}
-                              className={`flex cursor-pointer items-center gap-1.5 rounded border px-2 py-1 text-[11px] ${
+                              className={`flex cursor-pointer items-center gap-2 rounded-[2px] border px-2 py-1.5 text-[11px] transition-colors ${
                                 active
-                                  ? "border-[#3B6EA5]/60 bg-[#3B6EA5]/15 text-[#E5E7EB]"
-                                  : "border-[#262C38]/70 bg-[#161920] text-[#9CA3AF]"
+                                  ? "border-[var(--accent-ochre)]/60 bg-[var(--accent-ochre-dim)] text-[var(--ink-primary)]"
+                                  : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]"
                               }`}
                             >
                               <input
                                 type="checkbox"
                                 checked={active}
                                 onChange={() => toggleBit(flag.bit)}
-                                className="accent-[#3B6EA5]"
+                                className="h-3.5 w-3.5 shrink-0 accent-[#CFA349]"
                               />
                               <span className="truncate">{humanizeKey(flag.name)}</span>
                             </label>
                           );
                         })}
                       </div>
-                    </div>
+                    </EntityFrame>
                   );
                 })}
               </div>
             )}
-          </SectionCard>
+          </SectionBlock>
 
-          <SectionCard title="Affiliate Cooldowns & Refusals">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <SectionBlock title="Affiliate Cooldowns & Refusals">
+            <LedgerGrid columns={2}>
               <FieldRow
                 label={parentAskMeta.label}
                 tooltip={parentAskMeta.tooltip}
@@ -419,18 +418,18 @@ export function PartnersFansTab({
                   }}
                 />
               </FieldRow>
+            </LedgerGrid>
 
-              <div className="rounded border border-[#262C38]/70 bg-[#0F1115]/60 p-2.5 text-xs text-[#9CA3AF]">
-                <p className="font-mono-tabular">
-                  Mod Affiliates: {modAffiliates.length} · Recorded Refusals: {refusals.length} ·
-                  Fan Levers: {fanLevers.length}
-                </p>
-                <p className="mt-1 text-[11px]">
-                  Enable Developer Mode in Settings to inspect these arrays in Raw JSON.
-                </p>
-              </div>
+            <div className="mt-3 border-l-2 border-l-[var(--border-strong)] pl-3 text-[11px] text-[var(--ink-muted)]">
+              <p className="font-mono-tabular text-[var(--ink-secondary)]">
+                Mod Affiliates: {modAffiliates.length} · Recorded Refusals: {refusals.length} ·
+                Fan Levers: {fanLevers.length}
+              </p>
+              <p className="mt-0.5">
+                Enable Developer Mode in Settings to inspect these arrays in Raw JSON.
+              </p>
             </div>
-          </SectionCard>
+          </SectionBlock>
         </>
       ) : null}
     </div>

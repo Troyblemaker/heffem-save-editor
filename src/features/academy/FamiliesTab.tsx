@@ -7,9 +7,11 @@ import {
   LIFE_RANDOM_CHILDREN_OPTIONS,
 } from "@/data/fieldMeta";
 import {
+  EntityFrame,
   FieldRow,
+  LedgerGrid,
   NumberInput,
-  SectionCard,
+  SectionBlock,
   SelectInput,
   TextInput,
   ToggleInput,
@@ -75,12 +77,12 @@ export function FamiliesTab({
   const lastMeta = metaOf("LifeRequests.Last");
 
   return (
-    <div className="space-y-4">
-      <SectionCard
+    <div className="space-y-7">
+      <SectionBlock
         title="FMLife Integration"
         description="Controls how Heffem Academy syncs manager children with FM27PersonalLife (FMLife)."
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <LedgerGrid columns={2}>
           <FieldRow
             label={randomMeta.label}
             tooltip={randomMeta.tooltip}
@@ -106,16 +108,16 @@ export function FamiliesTab({
               onChange={(v) => setVal(acceptPtr, v)}
             />
           </FieldRow>
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
-      <SectionCard
+      <SectionBlock
         title={`Linked Manager Children (${requests.length})`}
         description="Manager children synced between FM27PersonalLife and your academy."
       >
         {mode === "advanced" ? (
-          <div className="mb-3 flex items-start gap-2 rounded border border-[#B7791F]/50 bg-[#B7791F]/15 px-3 py-2 text-xs text-[#E3B261]">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div className="mb-3 flex items-start gap-2 rounded-[2px] border border-[var(--accent-danger)]/40 border-l-2 border-l-[var(--accent-danger)] bg-[var(--accent-danger)]/8 px-3 py-2 text-xs text-[var(--accent-danger)]">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.6} />
             <span>
               Changing sync IDs can break the link between FMLife and the matching child in your
               academy. Verify IDs carefully before editing.
@@ -124,7 +126,7 @@ export function FamiliesTab({
         ) : null}
 
         {requests.length === 0 ? (
-          <p className="text-xs text-[#9CA3AF]">
+          <p className="py-2 text-xs text-[var(--ink-muted)]">
             No linked manager children recorded in this save.
           </p>
         ) : (
@@ -140,68 +142,54 @@ export function FamiliesTab({
               const kidId = asNumber(getV("KidId"), -1);
               const foundInClub = existingKidIds.has(kidId);
 
+              const openKidBtn = (
+                <button
+                  type="button"
+                  disabled={!foundInClub}
+                  onClick={() => onOpenKidById(kidId)}
+                  title={
+                    foundInClub
+                      ? `Open ${fullName} in the Kids tab`
+                      : "Not found in this club's Kids list"
+                  }
+                  className="inline-flex h-[26px] items-center gap-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Open in Kids
+                  <ArrowUpRight className="h-3 w-3" strokeWidth={1.6} />
+                </button>
+              );
+
+              const statusBadge = (
+                <span className="rounded-[2px] border border-[var(--accent-turf)]/45 bg-[var(--accent-turf)]/12 px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-turf)]">
+                  {formatLifeStatus(status)}
+                </span>
+              );
+
               if (mode === "basic") {
                 return (
                   <div
                     key={idx}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded border border-[#262C38] bg-[#0F1115] px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="truncate text-sm font-medium text-[#E5E7EB]">
+                      <span className="truncate text-xs font-semibold text-[var(--ink-primary)]">
                         {fullName}
                       </span>
-                      <span className="rounded border border-[#2F855A]/50 bg-[#2F855A]/15 px-2 py-0.5 text-[11px] font-medium text-[#7AC79E]">
-                        {formatLifeStatus(status)}
-                      </span>
+                      {statusBadge}
                     </div>
-
-                    <button
-                      type="button"
-                      disabled={!foundInClub}
-                      onClick={() => onOpenKidById(kidId)}
-                      title={
-                        foundInClub
-                          ? `Open ${fullName} in the Kids tab`
-                          : "Not found in this club's Kids list"
-                      }
-                      className="inline-flex items-center gap-1.5 rounded border border-[#262C38] bg-[#161920] px-3 py-1.5 text-xs font-medium text-[#E5E7EB] transition-colors hover:border-[#3B6EA5] hover:bg-[#1D222C] disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Open in Kids
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </button>
+                    {openKidBtn}
                   </div>
                 );
               }
 
               return (
-                <div
+                <EntityFrame
                   key={idx}
-                  className="space-y-3 rounded border border-[#262C38] bg-[#0F1115] p-3"
+                  title={fullName}
+                  badge={statusBadge}
+                  actions={openKidBtn}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-[#E5E7EB]">{fullName}</span>
-                      <span className="rounded border border-[#2F855A]/50 bg-[#2F855A]/15 px-1.5 py-0.5 text-[10px] font-medium text-[#7AC79E]">
-                        {formatLifeStatus(status)}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={!foundInClub}
-                      onClick={() => onOpenKidById(kidId)}
-                      title={
-                        foundInClub
-                          ? `Open ${fullName} in the Kids tab`
-                          : "Not found in this club's Kids list"
-                      }
-                      className="inline-flex items-center gap-1 rounded border border-[#262C38] bg-[#161920] px-2.5 py-1 text-[11px] font-medium text-[#E5E7EB] hover:border-[#3B6EA5] disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      Open in Kids
-                      <ArrowUpRight className="h-3 w-3" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                  <LedgerGrid columns={2}>
                     <FieldRow
                       label={firstMeta.label}
                       tooltip={firstMeta.tooltip}
@@ -239,6 +227,18 @@ export function FamiliesTab({
                       />
                     </FieldRow>
                     <FieldRow
+                      label={clubIdMeta.label}
+                      tooltip={clubIdMeta.tooltip}
+                      dirty={dirty.isDirty(reqPtr("ClubUid"))}
+                      onRevert={() => dirty.revertPointer(reqPtr("ClubUid"))}
+                    >
+                      <NumberInput
+                        value={asNumber(getV("ClubUid"), 0)}
+                        ariaLabel={`${fullName} ${clubIdMeta.label}`}
+                        onChange={(v) => setVal(reqPtr("ClubUid"), v)}
+                      />
+                    </FieldRow>
+                    <FieldRow
                       label={lifeIdMeta.label}
                       tooltip={lifeIdMeta.tooltip}
                       caution
@@ -264,25 +264,13 @@ export function FamiliesTab({
                         onChange={(v) => setVal(reqPtr("KidId"), v)}
                       />
                     </FieldRow>
-                    <FieldRow
-                      label={clubIdMeta.label}
-                      tooltip={clubIdMeta.tooltip}
-                      dirty={dirty.isDirty(reqPtr("ClubUid"))}
-                      onRevert={() => dirty.revertPointer(reqPtr("ClubUid"))}
-                    >
-                      <NumberInput
-                        value={asNumber(getV("ClubUid"), 0)}
-                        ariaLabel={`${fullName} ${clubIdMeta.label}`}
-                        onChange={(v) => setVal(reqPtr("ClubUid"), v)}
-                      />
-                    </FieldRow>
-                  </div>
-                </div>
+                  </LedgerGrid>
+                </EntityFrame>
               );
             })}
           </div>
         )}
-      </SectionCard>
+      </SectionBlock>
     </div>
   );
 }

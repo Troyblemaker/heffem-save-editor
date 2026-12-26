@@ -7,9 +7,10 @@ import {
 } from "@/data/fieldMeta";
 import {
   FieldRow,
+  LedgerGrid,
   NumberInput,
   RecordNumberGrid,
-  SectionCard,
+  SectionBlock,
   SelectInput,
   SliderInput,
   TextInput,
@@ -93,12 +94,12 @@ export function ClubCentreTab({
   const gapDay = asNumber(getVal(ptr("GapDay")), 0);
 
   return (
-    <div className="space-y-4">
-      <SectionCard
+    <div className="space-y-7">
+      <SectionBlock
         title="Academy Identity & Reputation"
         description="Core academy identity, reputation tier, intake quality, and monthly scouting activity."
       >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <LedgerGrid columns={2}>
           <FieldRow
             label={nameMeta.label}
             tooltip={nameMeta.tooltip}
@@ -133,9 +134,7 @@ export function ClubCentreTab({
               onChange={(v) => setVal(prestigePtr, Number(v.toFixed(3)))}
             />
           </FieldRow>
-        </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {basicMetrics.map(({ key, max }) => {
             const p = ptr(key);
             const meta = metaOf(key);
@@ -157,14 +156,14 @@ export function ClubCentreTab({
               </FieldRow>
             );
           })}
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
-      <SectionCard
+      <SectionBlock
         title="Specialist Units"
         description="Five academy departments (Levels 0–4). Level 4 (Elite) normally unlocks at Prestigious rank; offline editing allows setting any level directly."
       >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <LedgerGrid columns={2}>
           {POLE_UNIT_META.map((pole) => {
             const p = ptr("Poles", pole.id);
             const cur = asNumber(poles[pole.id], 0);
@@ -186,11 +185,11 @@ export function ClubCentreTab({
               </FieldRow>
             );
           })}
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
-      <SectionCard title="Global Academy Options">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <SectionBlock title="Global Academy Options">
+        <LedgerGrid columns={2}>
           {(["Talent", "Recruit", "Country"] as const).map((k) => {
             const p = optPtr(k);
             const meta = metaOf(`Opt.${k}`);
@@ -228,16 +227,16 @@ export function ClubCentreTab({
               </FieldRow>
             );
           })}
-        </div>
-      </SectionCard>
+        </LedgerGrid>
+      </SectionBlock>
 
       {mode === "advanced" ? (
         <>
-          <SectionCard
+          <SectionBlock
             title="Advanced Club State"
             description="Underlying country youth rating, active unit construction timers, intake pacing, and one-time flags."
           >
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <LedgerGrid columns={2}>
               <FieldRow
                 label={nfjRawMeta.label}
                 tooltip={nfjRawMeta.tooltip}
@@ -308,18 +307,21 @@ export function ClubCentreTab({
                   </FieldRow>
                 );
               })}
-            </div>
+            </LedgerGrid>
 
             {lines.length > 0 ? (
-              <div className="mt-4">
-                <p className="mb-2 text-xs font-medium text-[#9CA3AF]">Position Line Weights</p>
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+              <div className="mt-5">
+                <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+                  Position Line Weights
+                </p>
+                <div className="grid grid-cols-4 gap-x-4 sm:grid-cols-8">
                   {lines.map((val, idx) => {
                     const p = ptr("Lines", idx);
                     const linesMeta = metaOf("Lines");
                     return (
                       <FieldRow
                         key={idx}
+                        layout="stacked"
                         label={`Line ${idx + 1}`}
                         tooltip={linesMeta.tooltip}
                         dirty={dirty.isDirty(p)}
@@ -345,15 +347,18 @@ export function ClubCentreTab({
               ] as const
             ).map(([arrName, heading, arrVal]) =>
               arrVal.length > 0 ? (
-                <div key={arrName} className="mt-4">
-                  <p className="mb-2 text-xs font-medium text-[#9CA3AF]">{heading}</p>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-7">
+                <div key={arrName} className="mt-5">
+                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-muted)]">
+                    {heading}
+                  </p>
+                  <div className="grid grid-cols-3 gap-x-4 sm:grid-cols-7">
                     {arrVal.map((val, idx) => {
                       const p = ptr(arrName, idx);
                       const arrMeta = metaOf(arrName);
                       return (
                         <FieldRow
                           key={idx}
+                          layout="stacked"
                           label={`Slot ${idx + 1}`}
                           tooltip={arrMeta.tooltip}
                           dirty={dirty.isDirty(p)}
@@ -371,9 +376,9 @@ export function ClubCentreTab({
                 </div>
               ) : null,
             )}
-          </SectionCard>
+          </SectionBlock>
 
-          <SectionCard title="Internal Club Flags">
+          <SectionBlock title="Internal Club Flags">
             <RecordNumberGrid
               record={flags}
               baseRecord={baseFlags}
@@ -384,11 +389,11 @@ export function ClubCentreTab({
               onRevert={(p) => dirty.revertPointer(p)}
               isDirty={(p) => dirty.isDirty(p)}
             />
-          </SectionCard>
+          </SectionBlock>
         </>
       ) : null}
 
-      <p className="font-mono-tabular text-[11px] text-[#9CA3AF]">
+      <p className="font-mono-tabular pt-1 text-[11px] text-[var(--ink-muted)]">
         Club #{clubUid} · Season {season} · Save Date: {formatDayStamp(gapDay)}
       </p>
     </div>

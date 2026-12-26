@@ -218,7 +218,7 @@ export function KidsTab({
             onChange={toggleSelectAllFiltered}
             disabled={filteredIndices.length === 0}
             aria-label="Select all filtered players"
-            className="h-3.5 w-3.5 cursor-pointer accent-[#3B6EA5] disabled:cursor-not-allowed disabled:opacity-40"
+            className="h-3.5 w-3.5 cursor-pointer accent-[#CFA349] disabled:cursor-not-allowed disabled:opacity-40"
           />
         ),
         cell: (info) => {
@@ -229,7 +229,7 @@ export function KidsTab({
               checked={selectedKidIndices.has(row.index)}
               onChange={() => toggleSelectOne(row.index)}
               aria-label={`Select ${row.name}`}
-              className="h-3.5 w-3.5 cursor-pointer accent-[#3B6EA5]"
+              className="h-3.5 w-3.5 cursor-pointer accent-[#CFA349]"
             />
           );
         },
@@ -243,22 +243,22 @@ export function KidsTab({
               <button
                 type="button"
                 onClick={() => onOpenKid(row.index)}
-                className="truncate text-left font-medium text-[#E5E7EB] hover:text-[#9CC2EC] hover:underline focus:text-[#9CC2EC] focus:underline focus:outline-none"
+                className="truncate text-left font-medium text-[var(--ink-primary)] hover:text-[var(--accent-ochre)] hover:underline focus:text-[var(--accent-ochre)] focus:underline focus:outline-none"
               >
                 {info.getValue()}
               </button>
               {row.wonderkid ? (
-                <span className="shrink-0 rounded border border-[#3B6EA5]/60 bg-[#3B6EA5]/20 px-1 text-[10px] text-[#9CC2EC]">
+                <span className="shrink-0 rounded-[2px] border border-[var(--accent-ochre)]/55 bg-[var(--accent-ochre-dim)] px-1 text-[10px] font-medium text-[var(--accent-ochre)]">
                   Wonderkid
                 </span>
               ) : null}
               {row.isChild ? (
-                <span className="shrink-0 rounded border border-[#2F855A]/60 bg-[#2F855A]/20 px-1 text-[10px] text-[#7AC79E]">
+                <span className="shrink-0 rounded-[2px] border border-[var(--accent-turf)]/50 bg-[var(--accent-turf)]/12 px-1 text-[10px] font-medium text-[var(--accent-turf)]">
                   Child
                 </span>
               ) : null}
               {row.playerId > 0 ? (
-                <span className="shrink-0 rounded border border-[#B7791F]/60 bg-[#B7791F]/15 px-1 text-[10px] text-[#E3B261]">
+                <span className="shrink-0 rounded-[2px] border border-[var(--accent-danger)]/50 bg-[var(--accent-danger)]/12 px-1 text-[10px] font-medium text-[var(--accent-danger)]">
                   FM27
                 </span>
               ) : null}
@@ -270,10 +270,12 @@ export function KidsTab({
         header: () => "Born (Age)",
         cell: (info) => {
           const born = info.getValue();
-          if (born <= 0) return <span className="font-mono-tabular text-[#9CA3AF]">—</span>;
+          if (born <= 0) {
+            return <span className="font-mono-tabular text-[var(--ink-muted)]">—</span>;
+          }
           const age = saveYear > 0 ? saveYear - born : null;
           return (
-            <span className="font-mono-tabular">
+            <span className="font-mono-tabular text-[var(--ink-primary)]">
               {age !== null && age >= 0 ? `${born} (${age})` : born}
             </span>
           );
@@ -281,20 +283,26 @@ export function KidsTab({
       }),
       columnHelper.accessor("posLabel", {
         header: () => "Position",
-        cell: (info) => <span className="font-mono-tabular">{info.getValue()}</span>,
+        cell: (info) => (
+          <span className="font-mono-tabular text-[var(--ink-primary)]">{info.getValue()}</span>
+        ),
       }),
       columnHelper.accessor("roleLabel", {
         header: () => "Role",
-        cell: (info) => <span className="truncate text-[#9CA3AF]">{info.getValue()}</span>,
+        cell: (info) => (
+          <span className="truncate text-[var(--ink-secondary)]">{info.getValue()}</span>
+        ),
       }),
       columnHelper.accessor("stateLabel", {
         header: () => "Status",
-        cell: (info) => <span>{info.getValue()}</span>,
+        cell: (info) => (
+          <span className="text-[var(--ink-secondary)]">{info.getValue()}</span>
+        ),
       }),
       columnHelper.accessor("talent", {
         header: () => "Talent",
         cell: (info) => (
-          <span className="font-mono-tabular text-[#7AC79E]">
+          <span className="font-mono-tabular text-[var(--accent-turf)]">
             {info.getValue().toFixed(3)}
           </span>
         ),
@@ -302,16 +310,22 @@ export function KidsTab({
       columnHelper.accessor("know", {
         header: () => "Knowledge",
         cell: (info) => (
-          <span className="font-mono-tabular">{Math.round(info.getValue() * 100)}%</span>
+          <span className="font-mono-tabular text-[var(--ink-primary)]">
+            {Math.round(info.getValue() * 100)}%
+          </span>
         ),
       }),
       columnHelper.accessor("det", {
         header: () => "Determination",
-        cell: (info) => <span className="font-mono-tabular">{info.getValue()}</span>,
+        cell: (info) => (
+          <span className="font-mono-tabular text-[var(--ink-primary)]">{info.getValue()}</span>
+        ),
       }),
       columnHelper.accessor("morale", {
         header: () => "Morale",
-        cell: (info) => <span className="font-mono-tabular">{info.getValue()}</span>,
+        cell: (info) => (
+          <span className="font-mono-tabular text-[var(--ink-primary)]">{info.getValue()}</span>
+        ),
       }),
     ],
     [
@@ -369,9 +383,9 @@ export function KidsTab({
   ];
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Quick Status Filter Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-canvas)]">
+      {/* Status Filter Strip */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-5 py-2">
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="group"
@@ -385,16 +399,16 @@ export function KidsTab({
                 type="button"
                 aria-pressed={active}
                 onClick={() => setStateFilter(pill.value)}
-                className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-xs font-medium transition-colors ${
                   active
-                    ? "border-[#3B6EA5] bg-[#3B6EA5]/20 text-[#E5E7EB]"
-                    : "border-[#262C38] bg-[#161920] text-[#9CA3AF] hover:border-[#364054] hover:text-[#E5E7EB]"
+                    ? "border-[var(--accent-ochre)] bg-[var(--accent-ochre-dim)] text-[var(--ink-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
                 }`}
               >
                 <span>{pill.label}</span>
                 <span
                   className={`font-mono-tabular text-[11px] ${
-                    active ? "text-[#9CC2EC]" : "text-[#9CA3AF]/75"
+                    active ? "text-[var(--accent-ochre)]" : "text-[var(--ink-muted)]"
                   }`}
                 >
                   {pill.count}
@@ -404,37 +418,40 @@ export function KidsTab({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           {selectedKidIndices.size > 0 ? (
-            <div className="inline-flex items-center gap-2 rounded border border-[#3B6EA5]/60 bg-[#3B6EA5]/15 px-2.5 py-1 text-[11px]">
-              <span className="font-mono-tabular font-medium text-[#E5E7EB]">
+            <div className="inline-flex items-center gap-2 rounded-[2px] border border-[var(--accent-ochre)]/50 bg-[var(--accent-ochre-dim)] px-2 py-0.5 text-[11px]">
+              <span className="font-mono-tabular font-medium text-[var(--ink-primary)]">
                 {selectedKidIndices.size} selected
               </span>
               <button
                 type="button"
                 onClick={() => onSelectionChange(new Set())}
-                className="text-[#9CC2EC] hover:text-[#E5E7EB] hover:underline"
+                className="text-[var(--accent-ochre)] hover:underline"
               >
                 Clear
               </button>
             </div>
           ) : null}
-          <span className="font-mono-tabular text-[11px] text-[#9CA3AF]">
+          <span className="font-mono-tabular text-[11px] text-[var(--ink-muted)]">
             Showing {filtered.length} of {rows.length} players
           </span>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2 rounded border border-[#262C38] bg-[#161920] p-2.5 text-xs">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-rail)]/60 px-5 py-2 text-xs">
         <div className="relative min-w-48 flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-[#9CA3AF]" />
+          <Search
+            className="pointer-events-none absolute left-2.5 top-[7px] h-3.5 w-3.5 text-[var(--ink-muted)]"
+            strokeWidth={1.6}
+          />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter by player name or role..."
-            className="w-full rounded border border-[#262C38] bg-[#0F1115] py-1.5 pl-8 pr-2.5 text-xs text-[#E5E7EB] focus:border-[#3B6EA5] focus:outline-none"
+            className="h-[28px] w-full rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-8 pr-2.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent-ochre)] focus:outline-none"
           />
         </div>
 
@@ -442,7 +459,7 @@ export function KidsTab({
           aria-label="Filter by position"
           value={posFilter}
           onChange={(e) => setPosFilter(e.target.value)}
-          className="rounded border border-[#262C38] bg-[#0F1115] px-2 py-1.5 text-xs text-[#E5E7EB]"
+          className="h-[28px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
         >
           <option value="all">All Positions</option>
           {Object.entries(ACADEMY_ENUMS.positions.items).map(([k, v]) => (
@@ -456,7 +473,7 @@ export function KidsTab({
           aria-label="Filter by birth year"
           value={bornFilter}
           onChange={(e) => setBornFilter(e.target.value)}
-          className="font-mono-tabular rounded border border-[#262C38] bg-[#0F1115] px-2 py-1.5 text-xs text-[#E5E7EB]"
+          className="font-mono-tabular h-[28px] rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-xs text-[var(--ink-primary)] focus:border-[var(--accent-ochre)] focus:outline-none"
         >
           <option value="all">All Birth Years</option>
           {birthYears.map((y) => (
@@ -466,34 +483,34 @@ export function KidsTab({
           ))}
         </select>
 
-        <label className="inline-flex cursor-pointer items-center gap-1.5 px-1 text-[#E5E7EB]">
+        <label className="inline-flex h-[28px] cursor-pointer items-center gap-1.5 px-1.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
           <input
             type="checkbox"
             checked={wonderkidOnly}
             onChange={(e) => setWonderkidOnly(e.target.checked)}
-            className="accent-[#3B6EA5]"
+            className="h-3.5 w-3.5 accent-[#CFA349]"
           />
           Wonderkid
         </label>
 
-        <label className="inline-flex cursor-pointer items-center gap-1.5 px-1 text-[#E5E7EB]">
+        <label className="inline-flex h-[28px] cursor-pointer items-center gap-1.5 px-1.5 text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]">
           <input
             type="checkbox"
             checked={childOnly}
             onChange={(e) => setChildOnly(e.target.checked)}
-            className="accent-[#3B6EA5]"
+            className="h-3.5 w-3.5 accent-[#CFA349]"
           />
           Manager&apos;s Child
         </label>
       </div>
 
-      {/* Virtualized TanStack Table */}
+      {/* Full-Bleed Virtualized TanStack Table */}
       <div
         ref={scrollRef}
-        className="h-[56vh] overflow-auto rounded border border-[#262C38] bg-[#161920]"
+        className="min-h-0 flex-1 overflow-auto bg-[var(--bg-canvas)]"
       >
         <table className="w-full border-collapse text-left text-xs">
-          <thead className="sticky top-0 z-10 border-b border-[#262C38] bg-[#161920] text-[11px] uppercase tracking-wider text-[#9CA3AF]">
+          <thead className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--ink-secondary)]">
             {table.getHeaderGroups().map((hg) => (
               <tr key={hg.id}>
                 {hg.headers.map((header) => {
@@ -505,16 +522,16 @@ export function KidsTab({
                         ? KNOW_TOOLTIP
                         : undefined;
                   return (
-                    <th key={header.id} className={isSelect ? "w-10 px-3 py-2" : "px-3 py-2"}>
+                    <th key={header.id} className={isSelect ? "w-10 px-4 py-2" : "px-3 py-2"}>
                       {header.column.getCanSort() ? (
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={header.column.getToggleSortingHandler()}
-                            className="inline-flex items-center gap-1 hover:text-[#E5E7EB]"
+                            className="inline-flex items-center gap-1 transition-colors hover:text-[var(--ink-primary)]"
                           >
                             {flexRender(header.column.columnDef.header, header.getContext())}
-                            <ArrowUpDown className="h-3 w-3 opacity-60" />
+                            <ArrowUpDown className="h-3 w-3 opacity-60" strokeWidth={1.6} />
                           </button>
                           {colTooltip ? (
                             <span
@@ -539,7 +556,10 @@ export function KidsTab({
           <tbody>
             {virtualizer.getVirtualItems().length === 0 ? (
               <tr>
-                <td colSpan={columns.length} className="px-3 py-6 text-center text-[#9CA3AF]">
+                <td
+                  colSpan={columns.length}
+                  className="px-4 py-8 text-center text-[var(--ink-muted)]"
+                >
                   No players match the current filters.
                 </td>
               </tr>
@@ -559,8 +579,10 @@ export function KidsTab({
                   return (
                     <tr
                       key={row.id}
-                      className={`h-9 border-b border-[#262C38]/50 transition-colors ${
-                        isSelected ? "bg-[#3B6EA5]/15" : "hover:bg-[#1D222C]/50"
+                      className={`h-9 border-b border-[var(--border-subtle)] transition-colors ${
+                        isSelected
+                          ? "bg-[var(--accent-ochre-dim)] shadow-[inset_2px_0_0_var(--accent-ochre)]"
+                          : "hover:bg-[var(--bg-surface)]"
                       }`}
                     >
                       {row.getVisibleCells().map((cell) => (
@@ -568,7 +590,7 @@ export function KidsTab({
                           key={cell.id}
                           className={
                             cell.column.id === "select"
-                              ? "w-10 px-3 py-1.5"
+                              ? "w-10 px-4 py-1.5"
                               : "max-w-52 truncate px-3 py-1.5"
                           }
                         >
