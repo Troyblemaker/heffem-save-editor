@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Archive,
   ChevronDown,
+  ExternalLink,
   GitCompare,
   GraduationCap,
   Landmark,
@@ -10,8 +11,21 @@ import {
 } from "lucide-react";
 import { AppLogo } from "@/components/AppLogo";
 import { getModDisplayName } from "@/data/fieldMeta";
+import { formatSemver } from "@/lib/updateChecker";
 import type { CareerSummary, ModKind } from "@/types/ipc";
 import { formatDayStamp } from "@/utils/dates";
+
+export interface ManualUpdateStatus {
+  text: string;
+  tone: "neutral" | "positive" | "ochre" | "muted";
+}
+
+const UPDATE_STATUS_TONE_CLASS: Record<ManualUpdateStatus["tone"], string> = {
+  neutral: "text-[var(--ink-secondary)]",
+  positive: "text-[var(--accent-turf)]",
+  ochre: "text-[var(--accent-ochre)]",
+  muted: "text-[var(--ink-muted)]",
+};
 
 export function TopHeaderBar({
   careers,
@@ -21,7 +35,14 @@ export function TopHeaderBar({
   tauriAvailable,
   stagedCount,
   developerMode,
+  appVersion,
+  updateCheckOnStartup,
+  checkingUpdates,
+  manualUpdateStatus,
   onToggleDeveloperMode,
+  onToggleUpdateCheckOnStartup,
+  onCheckForUpdates,
+  onOpenReleasesPage,
   onSelectCareer,
   onRefreshCareers,
   onOpenBackups,
@@ -34,7 +55,14 @@ export function TopHeaderBar({
   tauriAvailable: boolean;
   stagedCount: number;
   developerMode: boolean;
+  appVersion: string;
+  updateCheckOnStartup: boolean;
+  checkingUpdates: boolean;
+  manualUpdateStatus: ManualUpdateStatus | null;
   onToggleDeveloperMode: (next: boolean) => void;
+  onToggleUpdateCheckOnStartup: (next: boolean) => void;
+  onCheckForUpdates: () => void;
+  onOpenReleasesPage: () => void;
   onSelectCareer: (tag: string, modKind: ModKind) => void;
   onRefreshCareers: () => void;
   onOpenBackups: () => void;
@@ -291,7 +319,7 @@ export function TopHeaderBar({
               <div
                 role="dialog"
                 aria-label="Editor settings"
-                className="absolute right-0 top-full z-40 mt-1.5 w-72 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-xs shadow-2xl"
+                className="absolute right-0 top-full z-40 mt-1.5 w-80 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-3 text-xs shadow-2xl"
               >
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
                   Settings
@@ -310,6 +338,65 @@ export function TopHeaderBar({
                     </span>
                   </span>
                 </label>
+
+                <div className="my-3 border-t border-[var(--border-subtle)]" />
+
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-secondary)]">
+                    Updates
+                  </p>
+                  <span className="font-mono-tabular text-[11px] text-[var(--ink-muted)]">
+                    {formatSemver(appVersion)}
+                  </span>
+                </div>
+
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-[2px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 transition-colors hover:border-[var(--border-strong)]">
+                  <input
+                    type="checkbox"
+                    checked={updateCheckOnStartup}
+                    onChange={(e) => onToggleUpdateCheckOnStartup(e.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#CFA349]"
+                  />
+                  <span className="flex flex-col gap-0.5">
+                    <span className="font-medium text-[var(--ink-primary)]">
+                      Check for updates on startup
+                    </span>
+                    <span className="text-[11px] leading-snug text-[var(--ink-secondary)]">
+                      Read-only GitHub Releases check; turn off for strict offline mode.
+                    </span>
+                  </span>
+                </label>
+
+                <div className="mt-2 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={checkingUpdates}
+                    onClick={onCheckForUpdates}
+                    className="inline-flex h-[28px] flex-1 items-center justify-center gap-1.5 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 text-[11px] font-medium text-[var(--ink-primary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--accent-ochre)] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <RefreshCw
+                      className={`h-3 w-3 ${checkingUpdates ? "animate-spin" : ""}`}
+                      strokeWidth={1.6}
+                    />
+                    <span>{checkingUpdates ? "Checking..." : "Check Now"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onOpenReleasesPage}
+                    className="inline-flex h-[28px] items-center justify-center gap-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 text-[11px] text-[var(--ink-secondary)] transition-colors hover:border-[var(--accent-ochre)] hover:text-[var(--ink-primary)]"
+                  >
+                    <span>GitHub Releases</span>
+                    <ExternalLink className="h-3 w-3" strokeWidth={1.6} />
+                  </button>
+                </div>
+
+                {manualUpdateStatus ? (
+                  <p
+                    className={`font-mono-tabular mt-2 text-[11px] ${UPDATE_STATUS_TONE_CLASS[manualUpdateStatus.tone]}`}
+                  >
+                    {manualUpdateStatus.text}
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>

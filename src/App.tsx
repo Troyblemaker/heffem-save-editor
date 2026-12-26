@@ -6,6 +6,7 @@ import {
   getActiveRoot,
   isTauriRuntime,
   loadSave,
+  openExternalReleaseUrl,
   pickHeffemFolder,
   setActiveRoot,
 } from "@/api/tauri";
@@ -13,10 +14,22 @@ import { BackupPanel } from "@/components/BackupPanel";
 import { BottomStatusBar } from "@/components/BottomStatusBar";
 import { DiffModal } from "@/components/DiffModal";
 import { JsonTreeEditor } from "@/components/JsonTreeEditor";
-import { TopHeaderBar } from "@/components/TopHeaderBar";
+import { TopHeaderBar, type ManualUpdateStatus } from "@/components/TopHeaderBar";
+import { UpdateBanner } from "@/components/UpdateBanner";
+import { FALLBACK_APP_VERSION, getAppVersion, RELEASES_URL } from "@/config/release";
 import { getModDisplayName } from "@/data/fieldMeta";
 import { AcademyEditor } from "@/features/academy/AcademyEditor";
 import { DirectionEditor } from "@/features/direction/DirectionEditor";
+import {
+  checkForUpdates,
+  formatManualUpdateStatus,
+  getDismissedUpdateVersion,
+  getUpdateCheckOnStartup,
+  setDismissedUpdateVersion,
+  setUpdateCheckOnStartup,
+  shouldShowUpdateBanner,
+  type ReleaseInfo,
+} from "@/lib/updateChecker";
 import { useDirtyStore } from "@/state/dirtyStore";
 import type {
   ApplyPatchesResponse,
@@ -69,6 +82,16 @@ export function App() {
       return false;
     }
   });
+  const [appVersion, setAppVersion] = useState<string>(FALLBACK_APP_VERSION);
+  const [updateCheckOnStartup, setUpdateCheckOnStartupState] = useState<boolean>(() =>
+    getUpdateCheckOnStartup(),
+  );
+  const [dismissedUpdateVersion, setDismissedUpdateVersionState] = useState<string | null>(() =>
+    getDismissedUpdateVersion(),
+  );
+  const [availableRelease, setAvailableRelease] = useState<ReleaseInfo | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [manualUpdateStatus, setManualUpdateStatus] = useState<ManualUpdateStatus | null>(null);
 
   const handleToggleDeveloperMode = useCallback((next: boolean) => {
     setDeveloperMode(next);
@@ -77,6 +100,62 @@ export function App() {
     } catch {
       // Ignore storage errors in restricted contexts.
     }
+  }, []);
+
+  const handleToggleUpdateCheckOnStartup = useCallback((next: boolean) => {
+    setUpdateCheckOnStartupState(next);
+    setUpdateCheckOnStartup(next);
+  }, []);
+
+  const handleDismissUpdateBanner = useCallback(() => {
+    if (!availableRelease) return;
+    setDismissedUpdateVersion(availableRelease.version);
+    setDismissedUpdateVersionState(availableRelease.version);
+  }, [availableRelease]);
+
+  const handleManualCheckForUpdates = useCallback(async () => {
+    setCheckingUpdates(true);
+    try {
+      const result = await checkForUpdates(appVersion);
+      const text = formatManualUpdateStatus(result);
+      if (result.status === "update_available") {
+        setAvailableRelease(result.release);
+        setDismissedUpdateVersion(null);
+        setDismissedUpdateVersionState(null);
+        setManualUpdateStatus({ text, tone: "ochre" });
+      } else if (result.status === "up_to_date") {
+        setAvailableRelease(null);
+        setManualUpdateStatus({ text, tone: "positive" });
+      } else {
+        setManualUpdateStatus({ text, tone: "muted" });
+      }
+    } finally {
+      setCheckingUpdates(false);
+    }
+  }, [appVersion]);
+
+  const handleOpenReleaseUrl = useCallback((url: string) => {
+    void openExternalReleaseUrl(url).catch((err) => {
+      setStatusError(formatError(err));
+    });
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const version = await getAppVersion();
+      if (cancelled) return;
+      setAppVersion(version);
+      if (!getUpdateCheckOnStartup()) return;
+      const result = await checkForUpdates(version);
+      if (cancelled) return;
+      if (result.status === "update_available") {
+        setAvailableRelease(result.release);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const refreshRootAndCareers = useCallback(async () => {
@@ -212,12 +291,30 @@ export function App() {
         tauriAvailable={tauriAvailable}
         stagedCount={dirty.count}
         developerMode={developerMode}
+        appVersion={appVersion}
+        updateCheckOnStartup={updateCheckOnStartup}
+        checkingUpdates={checkingUpdates}
+        manualUpdateStatus={manualUpdateStatus}
         onToggleDeveloperMode={handleToggleDeveloperMode}
+        onToggleUpdateCheckOnStartup={handleToggleUpdateCheckOnStartup}
+        onCheckForUpdates={() => void handleManualCheckForUpdates()}
+        onOpenReleasesPage={() => handleOpenReleaseUrl(RELEASES_URL)}
         onSelectCareer={(tag, mod) => void openSave(tag, mod)}
         onRefreshCareers={() => void refreshRootAndCareers()}
         onOpenBackups={() => setBackupsOpen(true)}
         onOpenDiff={() => setDiffOpen(true)}
       />
+
+      {availableRelease !== null &&
+      shouldShowUpdateBanner(availableRelease.version, dismissedUpdateVersion) ? (
+        <UpdateBanner
+          currentVersion={appVersion}
+          latestVersion={availableRelease.version}
+          releaseUrl={availableRelease.htmlUrl}
+          onViewRelease={handleOpenReleaseUrl}
+          onDismiss={handleDismissUpdateBanner}
+        />
+      ) : null}
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {statusError ? (

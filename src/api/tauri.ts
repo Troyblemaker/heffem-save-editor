@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { RELEASES_URL } from "@/config/release";
 import type {
   ApplyPatchesParams,
   ApplyPatchesResponse,
@@ -73,4 +75,17 @@ export async function pickHeffemFolder(): Promise<string | null> {
     title: "Select HeffemMods Folder",
   });
   return typeof selected === "string" ? selected : null;
+}
+
+export async function openExternalReleaseUrl(url: string): Promise<void> {
+  const trimmed = url.trim();
+  const safeUrl =
+    trimmed === RELEASES_URL || trimmed.startsWith(`${RELEASES_URL}/`)
+      ? trimmed
+      : RELEASES_URL;
+  if (isTauriRuntime()) {
+    await openUrl(safeUrl);
+    return;
+  }
+  window.open(safeUrl, "_blank", "noopener,noreferrer");
 }
