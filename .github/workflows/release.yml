@@ -18,7 +18,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -26,9 +26,9 @@ jobs:
           version: 10
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: lts/*
           cache: pnpm
 
       - name: Setup Rust stable
@@ -39,7 +39,7 @@ jobs:
       - name: Cache Cargo artifacts
         uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri -> target
+          workspaces: "./src-tauri -> target"
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
@@ -74,7 +74,10 @@ jobs:
             - Automatic timestamped backups are created under `<HeffemMods>\_editor_backups\` before every apply.
 
             ### Windows SmartScreen Notice
-            - These installers are unsigned binaries built from source by GitHub Actions, so Windows Defender SmartScreen may display a warning on first launch. Click **More info -> Run anyway** after confirming the download is from this repository's official Releases page, or build from source.
+            - These installers are unsigned binaries built from source by GitHub Actions, so Windows Defender SmartScreen may display a warning on first launch. Click **More info -> Run anyway** after confirming the download is from this repository's official Releases page, or build from source:
+              ```powershell
+              pnpm install --frozen-lockfile; pnpm build; pnpm tauri build
+              ```
 
             ### Disclaimer
             - Unofficial, open-source (MIT) third-party tool. Not affiliated with Sports Interactive, SEGA, or Krysler76. Modifies Heffem mod JSON save files offline and does not alter `.fm` save databases or live game memory.

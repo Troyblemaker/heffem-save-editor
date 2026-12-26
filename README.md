@@ -27,6 +27,7 @@ Offline Windows x64 visual save editor for Football Manager 27's **Heffem Academ
 - **Optimistic Concurrency Check:** Verifies the SHA-256 hash of `tag-<HEX>.json` loaded at session start before applying patches so external changes are never silently overwritten.
 - **Mandatory Backups & Restore:** Creates timestamped snapshots of `tag-<HEX>.json`, `tag-<HEX>.json.bak`, and `hist-<HEX>\` under `<HeffemMods>\_editor_backups\` before every apply, with one-click restore in the UI.
 - **Checkpoint Sync & Atomic Writes:** Re-parses serialized JSON before atomic `.tmp` + rename replacement and syncs `tag-<HEX>.json`, `tag-<HEX>.json.bak`, and target `hist-<HEX>\*.json.gz` snapshots (default: highest-seq + highest-seq pinned in `pins.txt`) while preserving original modification times.
+- **Optional, Offline-Safe Update Check:** Performs a read-only check against the public GitHub Releases API (zero telemetry, zero cookies, 5-second timeout) to surface a dismissible update banner when a newer release is available. Fails silently when offline and can be toggled off in **Settings** for strict offline mode, alongside a manual **Check Now** button and scoped **GitHub Releases** link.
 
 ## Installation
 
