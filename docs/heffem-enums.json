@@ -483,6 +483,15 @@
         "Renowned",
         "Prestigious"
       ]
+    },
+    "network_kind": {
+      "confidence": "verified",
+      "note": "Verified from HeffemAcademy.dll Partner.Kind IL (OpenPartner, ClosePartner, NetActive, NewMonth).",
+      "items": {
+        "0": "Closed / Inactive",
+        "1": "Scouting Mission",
+        "2": "Partner Academy"
+      }
     }
   },
   "direction": {

@@ -1,4 +1,5 @@
 import { DIRECTION_ENUMS } from "@/data/enums";
+import { DIRECTION_FIELD_META, humanizeKey } from "@/data/fieldMeta";
 import {
   FieldRow,
   NumberInput,
@@ -25,6 +26,35 @@ const MODULE_TOGGLES = [
   "National",
   "Writes",
 ] as const;
+
+const RELATION_FIELDS = [
+  "Trust",
+  "City",
+  "Region",
+  "Fans",
+  "Federation",
+  "Comfort",
+  "Atmosphere",
+] as const;
+
+const PRICING_FIELDS = [
+  "CrowdBase",
+  "CrowdWrote",
+  "CrowdLift",
+  "BaseMatchPrice",
+  "BaseSeasonPrice",
+  "NextMatchPrice",
+] as const;
+
+function metaOf(key: string) {
+  return (
+    DIRECTION_FIELD_META[key] ?? {
+      label: humanizeKey(key),
+      group: "Board & Relations",
+      tooltip: "",
+    }
+  );
+}
 
 export function BoardRelationsTab({
   baseDoc,
@@ -53,45 +83,55 @@ export function BoardRelationsTab({
   const gestSeason = asRecord(getVal(gestPtr)) ?? {};
   const baseGestSeason = asRecord(getByPointer(baseDoc, gestPtr)) ?? {};
 
+  const inCrisis = asBool(getVal(ptr("InCrisis")), false);
+  const crisisMeta = metaOf("InCrisis");
+  const pricesMeta = metaOf("Opt.Prices");
+  const satLoanMeta = metaOf("Opt.SatLoanMax");
+  const chairStatusMeta = metaOf("LastChairStatus");
+  const chairSellingMeta = metaOf("LastChairSelling");
+  const chairAttrMeta = metaOf("ChairAttrs");
+  const boardAttrMeta = metaOf("BoardAttrs");
+
   return (
     <div className="space-y-4">
       <SectionCard
-        title="Relations & Club Atmosphere (0–100)"
-        description="Standing with board, city, region, supporters, federation, and ground experience."
+        title="Relations & Club Atmosphere"
+        description="Standing with the board, local community, supporters, federation, and matchday atmosphere."
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {(["Trust", "City", "Region", "Fans", "Federation", "Comfort", "Atmosphere"] as const).map(
-            (field) => {
-              const p = ptr(field);
-              return (
-                <FieldRow
-                  key={field}
-                  label={field}
-                  dirty={dirty.isDirty(p)}
-                  onRevert={() => dirty.revertPointer(p)}
-                >
-                  <SliderInput
-                    value={asNumber(getVal(p), 50)}
-                    min={0}
-                    max={100}
-                    step={1}
-                    ariaLabel={field}
-                    onChange={(v) => setVal(p, Math.round(v))}
-                  />
-                </FieldRow>
-              );
-            },
-          )}
+          {RELATION_FIELDS.map((field) => {
+            const p = ptr(field);
+            const meta = metaOf(field);
+            return (
+              <FieldRow
+                key={field}
+                label={meta.label}
+                tooltip={meta.tooltip}
+                dirty={dirty.isDirty(p)}
+                onRevert={() => dirty.revertPointer(p)}
+              >
+                <SliderInput
+                  value={asNumber(getVal(p), 50)}
+                  min={0}
+                  max={100}
+                  step={1}
+                  ariaLabel={meta.label}
+                  onChange={(v) => setVal(p, Math.round(v))}
+                />
+              </FieldRow>
+            );
+          })}
 
           <FieldRow
-            label="InCrisis"
-            caution={asBool(getVal(ptr("InCrisis")), false)}
+            label={crisisMeta.label}
+            tooltip={crisisMeta.tooltip}
+            caution={inCrisis}
             dirty={dirty.isDirty(ptr("InCrisis"))}
             onRevert={() => dirty.revertPointer(ptr("InCrisis"))}
           >
             <ToggleInput
-              checked={asBool(getVal(ptr("InCrisis")), false)}
-              label={asBool(getVal(ptr("InCrisis")), false) ? "Crisis Active" : "Stable"}
+              checked={inCrisis}
+              label={inCrisis ? "Crisis Active" : "Off"}
               onChange={(v) => setVal(ptr("InCrisis"), v)}
             />
           </FieldRow>
@@ -99,12 +139,13 @@ export function BoardRelationsTab({
       </SectionCard>
 
       <SectionCard
-        title="Front Office Options (Opt.*)"
-        description={`Opt.Prices multiplier (${DIRECTION_ENUMS.limits.prices_min_pct}–${DIRECTION_ENUMS.limits.prices_max_pct}%) and module toggles.`}
+        title="Front Office Options"
+        description={`Global pricing multiplier (${DIRECTION_ENUMS.limits.prices_min_pct}–${DIRECTION_ENUMS.limits.prices_max_pct}%) and active Front Office sub-modules.`}
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FieldRow
-            label="Opt.Prices (%)"
+            label={pricesMeta.label}
+            tooltip={pricesMeta.tooltip}
             dirty={dirty.isDirty(optPtr("Prices"))}
             onRevert={() => dirty.revertPointer(optPtr("Prices"))}
           >
@@ -114,13 +155,14 @@ export function BoardRelationsTab({
               max={DIRECTION_ENUMS.limits.prices_max_pct}
               step={5}
               formatValue={(v) => `${v}%`}
-              ariaLabel="Opt.Prices"
+              ariaLabel={pricesMeta.label}
               onChange={(v) => setVal(optPtr("Prices"), Math.round(v))}
             />
           </FieldRow>
 
           <FieldRow
-            label="Opt.SatLoanMax"
+            label={satLoanMeta.label}
+            tooltip={satLoanMeta.tooltip}
             dirty={dirty.isDirty(optPtr("SatLoanMax"))}
             onRevert={() => dirty.revertPointer(optPtr("SatLoanMax"))}
           >
@@ -128,7 +170,7 @@ export function BoardRelationsTab({
               value={asNumber(getVal(optPtr("SatLoanMax")), 5)}
               min={0}
               max={50}
-              ariaLabel="Opt.SatLoanMax"
+              ariaLabel={satLoanMeta.label}
               onChange={(v) => setVal(optPtr("SatLoanMax"), v)}
             />
           </FieldRow>
@@ -137,10 +179,12 @@ export function BoardRelationsTab({
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
           {MODULE_TOGGLES.map((key) => {
             const p = optPtr(key);
+            const meta = metaOf(`Opt.${key}`);
             return (
               <FieldRow
                 key={key}
-                label={key}
+                label={meta.label}
+                tooltip={meta.tooltip}
                 dirty={dirty.isDirty(p)}
                 onRevert={() => dirty.revertPointer(p)}
               >
@@ -156,29 +200,22 @@ export function BoardRelationsTab({
 
       {mode === "advanced" ? (
         <>
-          <SectionCard title="Board Attributes, Crowd & Pricing">
+          <SectionCard title="Board Profile, Attendance & Ticket Pricing">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {(
-                [
-                  "CrowdBase",
-                  "CrowdWrote",
-                  "CrowdLift",
-                  "BaseMatchPrice",
-                  "BaseSeasonPrice",
-                  "NextMatchPrice",
-                ] as const
-              ).map((field) => {
+              {PRICING_FIELDS.map((field) => {
                 const p = ptr(field);
+                const meta = metaOf(field);
                 return (
                   <FieldRow
                     key={field}
-                    label={field}
+                    label={meta.label}
+                    tooltip={meta.tooltip}
                     dirty={dirty.isDirty(p)}
                     onRevert={() => dirty.revertPointer(p)}
                   >
                     <NumberInput
                       value={asNumber(getVal(p), 0)}
-                      ariaLabel={field}
+                      ariaLabel={meta.label}
                       onChange={(v) => setVal(p, v)}
                     />
                   </FieldRow>
@@ -186,19 +223,21 @@ export function BoardRelationsTab({
               })}
 
               <FieldRow
-                label="LastChairStatus"
+                label={chairStatusMeta.label}
+                tooltip={chairStatusMeta.tooltip}
                 dirty={dirty.isDirty(ptr("LastChairStatus"))}
                 onRevert={() => dirty.revertPointer(ptr("LastChairStatus"))}
               >
                 <TextInput
                   value={asString(getVal(ptr("LastChairStatus")), "")}
-                  ariaLabel="LastChairStatus"
+                  ariaLabel={chairStatusMeta.label}
                   onChange={(v) => setVal(ptr("LastChairStatus"), v ?? "")}
                 />
               </FieldRow>
 
               <FieldRow
-                label="LastChairSelling"
+                label={chairSellingMeta.label}
+                tooltip={chairSellingMeta.tooltip}
                 dirty={dirty.isDirty(ptr("LastChairSelling"))}
                 onRevert={() => dirty.revertPointer(ptr("LastChairSelling"))}
               >
@@ -211,28 +250,28 @@ export function BoardRelationsTab({
 
             {(
               [
-                ["ChairAttrs", chairAttrs],
-                ["BoardAttrs", boardAttrs],
+                ["ChairAttrs", "Chairman Attributes", chairAttrMeta, chairAttrs],
+                ["BoardAttrs", "Board Attributes", boardAttrMeta, boardAttrs],
               ] as const
-            ).map(([name, arr]) =>
+            ).map(([name, heading, attrMeta, arr]) =>
               arr.length > 0 ? (
                 <div key={name} className="mt-4">
-                  <p className="mb-2 text-xs font-medium text-[#9CA3AF]">
-                    {name}[0..{arr.length - 1}]
-                  </p>
-                  <div className="grid grid-cols-4 gap-2">
+                  <p className="mb-2 text-xs font-medium text-[#9CA3AF]">{heading}</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {arr.map((v, idx) => {
                       const p = ptr(name, idx);
+                      const itemLabel = `${attrMeta.label} ${idx + 1}`;
                       return (
                         <FieldRow
                           key={idx}
-                          label={`${name}[${idx}]`}
+                          label={itemLabel}
+                          tooltip={attrMeta.tooltip}
                           dirty={dirty.isDirty(p)}
                           onRevert={() => dirty.revertPointer(p)}
                         >
                           <NumberInput
                             value={asNumber(v, 0)}
-                            ariaLabel={`${name}[${idx}]`}
+                            ariaLabel={itemLabel}
                             onChange={(nv) => setVal(p, nv)}
                           />
                         </FieldRow>
@@ -244,22 +283,32 @@ export function BoardRelationsTab({
             )}
           </SectionCard>
 
-          <SectionCard title="RequestSeason{} Cooldowns">
+          <SectionCard
+            title="Board Request Cooldowns"
+            description="Last season year each board request was used. Lowering a year clears its cooldown."
+          >
             <RecordNumberGrid
               record={reqSeason}
               baseRecord={baseReqSeason}
               basePointer={reqPtr}
+              formatLabel={humanizeKey}
+              tooltip={metaOf("RequestSeason").tooltip}
               onChange={(p, o, n) => dirty.stageSet(p, o, n)}
               onRevert={(p) => dirty.revertPointer(p)}
               isDirty={(p) => dirty.isDirty(p)}
             />
           </SectionCard>
 
-          <SectionCard title="GestureSeason{} Cooldowns">
+          <SectionCard
+            title="Goodwill Gesture Cooldowns"
+            description="Last season year each community or supporter gesture was performed."
+          >
             <RecordNumberGrid
               record={gestSeason}
               baseRecord={baseGestSeason}
               basePointer={gestPtr}
+              formatLabel={humanizeKey}
+              tooltip={metaOf("GestureSeason").tooltip}
               onChange={(p, o, n) => dirty.stageSet(p, o, n)}
               onRevert={(p) => dirty.revertPointer(p)}
               isDirty={(p) => dirty.isDirty(p)}

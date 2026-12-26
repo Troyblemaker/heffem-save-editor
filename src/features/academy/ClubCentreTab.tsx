@@ -1,5 +1,11 @@
 import { ACADEMY_ENUMS } from "@/data/enums";
 import {
+  ACADEMY_FIELD_META,
+  humanizeKey,
+  POLE_LEVEL_LABELS,
+  POLE_UNIT_META,
+} from "@/data/fieldMeta";
+import {
   FieldRow,
   NumberInput,
   RecordNumberGrid,
@@ -13,15 +19,22 @@ import {
 import type { DirtyStore } from "@/state/dirtyStore";
 import { formatDayStamp } from "@/utils/dates";
 import { buildPointer, getByPointer } from "@/utils/jsonPointer";
-import { asArray, asBool, asNumber, asRecord, asString } from "@/utils/safeJson";
+import { asArray, asBool, asNumber, asRecord } from "@/utils/safeJson";
 
-const POLE_LEVEL_OPTIONS = [
-  { value: 0, label: "0 — None" },
-  { value: 1, label: "1 — Basic" },
-  { value: 2, label: "2 — Standard" },
-  { value: 3, label: "3 — Advanced" },
-  { value: 4, label: "4 — Elite (Prestigious rank)" },
-];
+const POLE_LEVEL_OPTIONS = POLE_LEVEL_LABELS.map((label, value) => ({
+  value,
+  label,
+}));
+
+function metaOf(key: string) {
+  return (
+    ACADEMY_FIELD_META[key] ?? {
+      label: humanizeKey(key),
+      group: "Club & Centre",
+      tooltip: "",
+    }
+  );
+}
 
 function prestigeTierLabel(val: number): string {
   const tiers = ACADEMY_ENUMS.prestige_tiers.items;
@@ -63,16 +76,33 @@ export function ClubCentreTab({
   const flags = asRecord(getVal(flagsPtr)) ?? {};
   const baseFlags = asRecord(getByPointer(baseDoc, flagsPtr)) ?? {};
 
+  const nameMeta = metaOf("AcademyName");
+  const prestigeMeta = metaOf("Prestige");
+  const nfjRawMeta = metaOf("NfjRaw");
+  const intakeDayMeta = metaOf("IntakeDay");
+
+  const basicMetrics: { key: string; max?: number }[] = [
+    { key: "Lift" },
+    { key: "NfjEff", max: 200 },
+    { key: "ProgMax" },
+    { key: "Used" },
+    { key: "Watched" },
+  ];
+
+  const season = asNumber(getVal(ptr("Season")), 0);
+  const gapDay = asNumber(getVal(ptr("GapDay")), 0);
+
   return (
     <div className="space-y-4">
       <SectionCard
         title="Academy Identity & Reputation"
-        description="Core centre parameters (AcademyName max 40 chars; Prestige 0.00–1.00)."
+        description="Core academy identity, reputation tier, intake quality, and monthly scouting activity."
       >
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <FieldRow
-            label="AcademyName"
-            hint={`Max ${ACADEMY_ENUMS.limits.academy_name_max_len} chars (empty = default club academy name)`}
+            label={nameMeta.label}
+            tooltip={nameMeta.tooltip}
+            hint="Leave blank to use default club academy name"
             dirty={dirty.isDirty(academyNamePtr)}
             onRevert={() => dirty.revertPointer(academyNamePtr)}
           >
@@ -81,14 +111,15 @@ export function ClubCentreTab({
               maxLength={ACADEMY_ENUMS.limits.academy_name_max_len}
               nullable
               placeholder="Default club name"
-              ariaLabel="AcademyName"
+              ariaLabel={nameMeta.label}
               onChange={(v) => setVal(academyNamePtr, v)}
             />
           </FieldRow>
 
           <FieldRow
-            label="Prestige"
-            hint={`Tier: ${prestigeTierLabel(prestige)} (0.00–1.00)`}
+            label={prestigeMeta.label}
+            tooltip={prestigeMeta.tooltip}
+            hint={`Tier: ${prestigeTierLabel(prestige)}`}
             dirty={dirty.isDirty(prestigePtr)}
             onRevert={() => dirty.revertPointer(prestigePtr)}
           >
@@ -97,37 +128,30 @@ export function ClubCentreTab({
               min={0}
               max={1}
               step={0.01}
-              ariaLabel="Prestige"
+              ariaLabel={prestigeMeta.label}
               formatValue={(v) => v.toFixed(2)}
               onChange={(v) => setVal(prestigePtr, Number(v.toFixed(3)))}
             />
           </FieldRow>
+        </div>
 
-          {(
-            [
-              ["Lift", "Intake quality lift"],
-              ["NfjEff", "Effective junior coaching"],
-              ["NfjRaw", "Raw junior coaching"],
-              ["ProgMax", "Max active development programs"],
-              ["Works", "Pending centre upgrade days"],
-              ["WorksDone", "Completed upgrade days"],
-              ["Used", "Monthly scouting slots used"],
-              ["Watched", "Monthly prospects watched"],
-            ] as const
-          ).map(([field, hint]) => {
-            const p = ptr(field);
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {basicMetrics.map(({ key, max }) => {
+            const p = ptr(key);
+            const meta = metaOf(key);
             return (
               <FieldRow
-                key={field}
-                label={field}
-                hint={hint}
+                key={key}
+                label={meta.label}
+                tooltip={meta.tooltip}
                 dirty={dirty.isDirty(p)}
                 onRevert={() => dirty.revertPointer(p)}
               >
                 <NumberInput
                   value={asNumber(getVal(p), 0)}
                   min={0}
-                  ariaLabel={field}
+                  max={max}
+                  ariaLabel={meta.label}
                   onChange={(v) => setVal(p, v)}
                 />
               </FieldRow>
@@ -137,17 +161,18 @@ export function ClubCentreTab({
       </SectionCard>
 
       <SectionCard
-        title="Academy Poles (5 Specialist Units)"
-        description="Level 4 (Elite) normally unlocks at Prestigious rank; offline editing allows setting 0–4 directly."
+        title="Specialist Units"
+        description="Five academy departments (Levels 0–4). Level 4 (Elite) normally unlocks at Prestigious rank; offline editing allows setting any level directly."
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {ACADEMY_ENUMS.poles.items.map((pole) => {
+          {POLE_UNIT_META.map((pole) => {
             const p = ptr("Poles", pole.id);
             const cur = asNumber(poles[pole.id], 0);
             return (
               <FieldRow
                 key={pole.id}
-                label={`${pole.id}: ${pole.label}`}
+                label={pole.label}
+                tooltip={pole.tooltip}
                 dirty={dirty.isDirty(p)}
                 onRevert={() => dirty.revertPointer(p)}
               >
@@ -164,20 +189,22 @@ export function ClubCentreTab({
         </div>
       </SectionCard>
 
-      <SectionCard title="Global Academy Mod Options (Opt.*)">
+      <SectionCard title="Global Academy Options">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {(["Talent", "Recruit", "Country"] as const).map((k) => {
             const p = optPtr(k);
+            const meta = metaOf(`Opt.${k}`);
             return (
               <FieldRow
                 key={k}
-                label={`Opt.${k}`}
+                label={meta.label}
+                tooltip={meta.tooltip}
                 dirty={dirty.isDirty(p)}
                 onRevert={() => dirty.revertPointer(p)}
               >
                 <NumberInput
                   value={asNumber(getVal(p), 0)}
-                  ariaLabel={`Opt.${k}`}
+                  ariaLabel={meta.label}
                   onChange={(v) => setVal(p, v)}
                 />
               </FieldRow>
@@ -185,10 +212,12 @@ export function ClubCentreTab({
           })}
           {(["Notify", "Pin"] as const).map((k) => {
             const p = optPtr(k);
+            const meta = metaOf(`Opt.${k}`);
             return (
               <FieldRow
                 key={k}
-                label={`Opt.${k}`}
+                label={meta.label}
+                tooltip={meta.tooltip}
                 dirty={dirty.isDirty(p)}
                 onRevert={() => dirty.revertPointer(p)}
               >
@@ -206,41 +235,69 @@ export function ClubCentreTab({
         <>
           <SectionCard
             title="Advanced Club State"
-            description="Internal pacing, style, intake timing, and one-time state flags."
+            description="Underlying country youth rating, active unit construction timers, intake pacing, and one-time flags."
           >
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {(
-                [
-                  ["Style", "Club youth playing style index"],
-                  ["NfjGiven", "Junior coaching bonus already granted"],
-                  ["SetupTop", "Initial top setup threshold"],
-                  ["IntakeDay", `Day stamp (${formatDayStamp(asNumber(getVal(ptr("IntakeDay")), 0))})`],
-                ] as const
-              ).map(([field, hint]) => {
-                const p = ptr(field);
-                return (
-                  <FieldRow
-                    key={field}
-                    label={field}
-                    hint={hint}
-                    dirty={dirty.isDirty(p)}
-                    onRevert={() => dirty.revertPointer(p)}
-                  >
-                    <NumberInput
-                      value={asNumber(getVal(p), 0)}
-                      ariaLabel={field}
-                      onChange={(v) => setVal(p, v)}
-                    />
-                  </FieldRow>
-                );
-              })}
+              <FieldRow
+                label={nfjRawMeta.label}
+                tooltip={nfjRawMeta.tooltip}
+                dirty={dirty.isDirty(ptr("NfjRaw"))}
+                onRevert={() => dirty.revertPointer(ptr("NfjRaw"))}
+              >
+                <NumberInput
+                  value={asNumber(getVal(ptr("NfjRaw")), 0)}
+                  min={0}
+                  max={200}
+                  ariaLabel={nfjRawMeta.label}
+                  onChange={(v) => setVal(ptr("NfjRaw"), v)}
+                />
+              </FieldRow>
+
+              {(["Works", "WorksDone", "Style", "NfjGiven", "SetupTop"] as const).map(
+                (field) => {
+                  const p = ptr(field);
+                  const meta = metaOf(field);
+                  return (
+                    <FieldRow
+                      key={field}
+                      label={meta.label}
+                      tooltip={meta.tooltip}
+                      dirty={dirty.isDirty(p)}
+                      onRevert={() => dirty.revertPointer(p)}
+                    >
+                      <NumberInput
+                        value={asNumber(getVal(p), 0)}
+                        min={field === "Works" || field === "WorksDone" ? 0 : undefined}
+                        ariaLabel={meta.label}
+                        onChange={(v) => setVal(p, v)}
+                      />
+                    </FieldRow>
+                  );
+                },
+              )}
+
+              <FieldRow
+                label={intakeDayMeta.label}
+                tooltip={intakeDayMeta.tooltip}
+                hint={formatDayStamp(asNumber(getVal(ptr("IntakeDay")), 0))}
+                dirty={dirty.isDirty(ptr("IntakeDay"))}
+                onRevert={() => dirty.revertPointer(ptr("IntakeDay"))}
+              >
+                <NumberInput
+                  value={asNumber(getVal(ptr("IntakeDay")), 0)}
+                  ariaLabel={intakeDayMeta.label}
+                  onChange={(v) => setVal(ptr("IntakeDay"), v)}
+                />
+              </FieldRow>
 
               {(["PrestigeSet", "UnpaidFixed"] as const).map((field) => {
                 const p = ptr(field);
+                const meta = metaOf(field);
                 return (
                   <FieldRow
                     key={field}
-                    label={field}
+                    label={meta.label}
+                    tooltip={meta.tooltip}
                     dirty={dirty.isDirty(p)}
                     onRevert={() => dirty.revertPointer(p)}
                   >
@@ -255,22 +312,22 @@ export function ClubCentreTab({
 
             {lines.length > 0 ? (
               <div className="mt-4">
-                <p className="mb-2 text-xs font-medium text-[#9CA3AF]">
-                  Lines[0..{lines.length - 1}]
-                </p>
+                <p className="mb-2 text-xs font-medium text-[#9CA3AF]">Position Line Weights</p>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
                   {lines.map((val, idx) => {
                     const p = ptr("Lines", idx);
+                    const linesMeta = metaOf("Lines");
                     return (
                       <FieldRow
                         key={idx}
-                        label={`L${idx}`}
+                        label={`Line ${idx + 1}`}
+                        tooltip={linesMeta.tooltip}
                         dirty={dirty.isDirty(p)}
                         onRevert={() => dirty.revertPointer(p)}
                       >
                         <NumberInput
                           value={asNumber(val, 0)}
-                          ariaLabel={`Lines[${idx}]`}
+                          ariaLabel={`Position Line ${idx + 1}`}
                           onChange={(v) => setVal(p, v)}
                         />
                       </FieldRow>
@@ -282,29 +339,29 @@ export function ClubCentreTab({
 
             {(
               [
-                ["Scale", scale],
-                ["Needs", needs],
-                ["Done", done],
+                ["Scale", "Intake Scale Weights", scale],
+                ["Needs", "Positional Needs", needs],
+                ["Done", "Completed Intake Slots", done],
               ] as const
-            ).map(([arrName, arrVal]) =>
+            ).map(([arrName, heading, arrVal]) =>
               arrVal.length > 0 ? (
                 <div key={arrName} className="mt-4">
-                  <p className="mb-2 text-xs font-medium text-[#9CA3AF]">
-                    {arrName}[0..{arrVal.length - 1}]
-                  </p>
+                  <p className="mb-2 text-xs font-medium text-[#9CA3AF]">{heading}</p>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-7">
                     {arrVal.map((val, idx) => {
                       const p = ptr(arrName, idx);
+                      const arrMeta = metaOf(arrName);
                       return (
                         <FieldRow
                           key={idx}
-                          label={`${arrName}[${idx}]`}
+                          label={`Slot ${idx + 1}`}
+                          tooltip={arrMeta.tooltip}
                           dirty={dirty.isDirty(p)}
                           onRevert={() => dirty.revertPointer(p)}
                         >
                           <NumberInput
                             value={asNumber(val, 0)}
-                            ariaLabel={`${arrName}[${idx}]`}
+                            ariaLabel={`${heading} Slot ${idx + 1}`}
                             onChange={(v) => setVal(p, v)}
                           />
                         </FieldRow>
@@ -316,11 +373,13 @@ export function ClubCentreTab({
             )}
           </SectionCard>
 
-          <SectionCard title="Flags.*">
+          <SectionCard title="Internal Club Flags">
             <RecordNumberGrid
               record={flags}
               baseRecord={baseFlags}
               basePointer={flagsPtr}
+              formatLabel={humanizeKey}
+              tooltip={metaOf("Flags").tooltip}
               onChange={(p, oldV, nextV) => dirty.stageSet(p, oldV, nextV)}
               onRevert={(p) => dirty.revertPointer(p)}
               isDirty={(p) => dirty.isDirty(p)}
@@ -330,9 +389,7 @@ export function ClubCentreTab({
       ) : null}
 
       <p className="font-mono-tabular text-[11px] text-[#9CA3AF]">
-        Club UID: {clubUid} · Season: {asNumber(getVal(ptr("Season")), 0)} · GapDay:{" "}
-        {formatDayStamp(asNumber(getVal(ptr("GapDay")), 0))} (
-        {asString(getVal(ptr("AcademyName")), "Unnamed")})
+        Club #{clubUid} · Season {season} · Save Date: {formatDayStamp(gapDay)}
       </p>
     </div>
   );

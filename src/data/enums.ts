@@ -59,6 +59,7 @@ interface RawEnumsSchema {
     positions: { confidence: string; note: string; items: Record<string, string> };
     roles: RawRolesSection;
     prestige_tiers: { confidence: string; items: string[] };
+    network_kind: { confidence: string; note?: string; items: Record<string, string> };
   };
   direction: {
     store_dir: string;
@@ -132,7 +133,10 @@ export function getRoleLabel(id: number): string {
 
 export function getPartnerTypeLabel(typeId: number): string {
   const verified = DIRECTION_ENUMS.partner_types.verified_subset[String(typeId)];
-  return verified ? `${verified} (Type #${typeId})` : `Type #${typeId}`;
+  if (!verified) {
+    return `Type #${typeId}`;
+  }
+  return verified.replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
 export function getPartnerLabel(
@@ -140,9 +144,9 @@ export function getPartnerLabel(
   typeId: number,
   dealNames?: Record<string, string>,
 ): string {
-  const dealName = dealNames?.[partnerKey];
+  const dealName = dealNames?.[partnerKey]?.trim();
   const typeLabel = getPartnerTypeLabel(typeId);
-  return dealName ? `${dealName} (${typeLabel})` : `${partnerKey} (${typeLabel})`;
+  return dealName ? `${dealName} · ${typeLabel}` : `Unnamed Sponsor · ${typeLabel}`;
 }
 
 export function getBuildingMeta(slug: string): BuildingMeta {

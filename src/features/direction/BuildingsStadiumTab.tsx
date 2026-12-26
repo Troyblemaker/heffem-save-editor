@@ -1,6 +1,15 @@
 import { AlertTriangle } from "lucide-react";
 import { DIRECTION_ENUMS, getBuildingMeta } from "@/data/enums";
 import {
+  DIRECTION_FIELD_META,
+  FACILITY_LABELS,
+  getFacilityUpgradeTitle,
+  getStadiumWorkTitle,
+  humanizeKey,
+  STADIUM_WORK_LABELS,
+  STAND_LABELS,
+} from "@/data/fieldMeta";
+import {
   FieldRow,
   FmCommittedBadge,
   NumberInput,
@@ -15,18 +24,30 @@ import { formatDayStamp } from "@/utils/dates";
 import { buildPointer, getByPointer } from "@/utils/jsonPointer";
 import { asArray, asBool, asNumber, asRecord, asString } from "@/utils/safeJson";
 
-const FACILITY_OPTIONS = Object.entries(DIRECTION_ENUMS.upgrade_facilities.items).map(
-  ([k, v]) => ({ value: Number(k), label: `${k}: ${v}` }),
-);
-
-const STADIUM_WORK_OPTIONS = Object.entries(DIRECTION_ENUMS.stadium_work_kinds.items).map(
-  ([k, v]) => ({ value: Number(k), label: `${k}: ${v}` }),
-);
-
-const STAND_OPTIONS = DIRECTION_ENUMS.stands.items.map((s) => ({
-  value: s.id,
-  label: `${s.id}: ${s.label}`,
+const FACILITY_OPTIONS = Object.entries(FACILITY_LABELS).map(([k, v]) => ({
+  value: Number(k),
+  label: v,
 }));
+
+const STADIUM_WORK_OPTIONS = Object.entries(STADIUM_WORK_LABELS).map(([k, v]) => ({
+  value: Number(k),
+  label: v,
+}));
+
+const STAND_OPTIONS = STAND_LABELS.map((label, id) => ({
+  value: id,
+  label,
+}));
+
+function metaOf(key: string) {
+  return (
+    DIRECTION_FIELD_META[key] ?? {
+      label: humanizeKey(key),
+      group: "Buildings & Stadium",
+      tooltip: "",
+    }
+  );
+}
 
 export function BuildingsStadiumTab({
   baseDoc,
@@ -49,22 +70,26 @@ export function BuildingsStadiumTab({
   const standAges = asArray(getVal(ptr("StandAges")));
   const standClosed = asArray(getVal(ptr("StandClosedUntil")));
 
+  const standAgeMeta = metaOf("StandAges");
+  const standClosedMeta = metaOf("StandClosedUntil");
+  const maintPaidMeta = metaOf("MaintenancePaid");
+  const homeCapMeta = metaOf("HomeStadiumCap");
+
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-2 rounded border border-[#B7791F]/50 bg-[#B7791F]/15 px-3.5 py-2.5 text-xs text-[#E3B261]">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          Never force <code className="font-mono-tabular">Finished = true</code> on active
-          Upgrades or StadiumWorks — doing so skips Heffem&apos;s completion hook that writes
-          changes into FM27. Set <code className="font-mono-tabular">Done = Months - 1</code> (or
-          use the Complete Active Works Next Month preset) instead.
+          Never enable Mark as Finished on active upgrades or stadium works — doing so skips
+          Heffem&apos;s completion script that writes changes into FM27. Set Months Completed to
+          one less than Total Duration (or use Finish Active Works Next Month) instead.
         </span>
       </div>
 
-      {/* Buildings[] */}
+      {/* Buildings */}
       <SectionCard
         title={`Club Buildings (${buildings.length})`}
-        description="10 verified building slugs (Levels 0–3; set Done = Months - 1 to finish active builds next month)."
+        description="Club infrastructure facilities (Levels 0–3). Set Months Completed to one less than Total Duration to finish active builds next month."
       >
         {buildings.length === 0 ? (
           <p className="text-xs text-[#9CA3AF]">No buildings constructed or in progress.</p>
@@ -77,21 +102,29 @@ export function BuildingsStadiumTab({
               const bPtr = (k: string) => ptr("Buildings", idx, k);
               const level = asNumber(getVal(bPtr("Level")), 0);
               const buildingTarget = asNumber(getVal(bPtr("Building")), 0);
+              const months = asNumber(getVal(bPtr("Months")), 0);
+              const done = asNumber(getVal(bPtr("Done")), 0);
+              const currentTierLabel = level > 0 ? meta.levels[level - 1] : undefined;
+
               return (
                 <div
                   key={idx}
                   className="rounded border border-[#262C38] bg-[#0F1115] p-3"
                 >
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#E5E7EB]">
-                      {meta.name}{" "}
-                      <span className="font-mono-tabular text-[#9CA3AF]">({slug})</span>
-                    </span>
-                    <span className="text-[11px] text-[#9CA3AF]">
-                      {level > 0 && meta.levels[level - 1]
-                        ? `Current: ${meta.levels[level - 1]}`
-                        : "Not yet built"}
-                    </span>
+                    <span className="text-xs font-medium text-[#E5E7EB]">{meta.name}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      {currentTierLabel ? (
+                        <span className="text-[#9CA3AF]">Current: {currentTierLabel}</span>
+                      ) : null}
+                      {buildingTarget > 0 ? (
+                        <span className="font-mono-tabular rounded border border-[#3B6EA5]/60 bg-[#3B6EA5]/15 px-2 py-0.5 text-[10px] font-medium text-[#E5E7EB]">
+                          Under Construction ({done}/{months} mo)
+                        </span>
+                      ) : !currentTierLabel ? (
+                        <span className="text-[#9CA3AF]">Not yet built</span>
+                      ) : null}
+                    </div>
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                     {(
@@ -102,27 +135,31 @@ export function BuildingsStadiumTab({
                         ["Done", 0, 120],
                         ["Cost", 0, 999_999_999],
                       ] as const
-                    ).map(([f, min, max]) => (
-                      <FieldRow
-                        key={f}
-                        label={f}
-                        badge={
-                          f === "Level" && level > 0 && buildingTarget === 0 ? (
-                            <FmCommittedBadge />
-                          ) : undefined
-                        }
-                        dirty={dirty.isDirty(bPtr(f))}
-                        onRevert={() => dirty.revertPointer(bPtr(f))}
-                      >
-                        <NumberInput
-                          value={asNumber(getVal(bPtr(f)), 0)}
-                          min={min}
-                          max={max}
-                          ariaLabel={`${slug} ${f}`}
-                          onChange={(v) => setVal(bPtr(f), v)}
-                        />
-                      </FieldRow>
-                    ))}
+                    ).map(([f, min, max]) => {
+                      const fMeta = metaOf(`Buildings.${f}`);
+                      return (
+                        <FieldRow
+                          key={f}
+                          label={fMeta.label}
+                          tooltip={fMeta.tooltip}
+                          badge={
+                            f === "Level" && level > 0 && buildingTarget === 0 ? (
+                              <FmCommittedBadge />
+                            ) : undefined
+                          }
+                          dirty={dirty.isDirty(bPtr(f))}
+                          onRevert={() => dirty.revertPointer(bPtr(f))}
+                        >
+                          <NumberInput
+                            value={asNumber(getVal(bPtr(f)), 0)}
+                            min={min}
+                            max={max}
+                            ariaLabel={`${meta.name} ${fMeta.label}`}
+                            onChange={(v) => setVal(bPtr(f), v)}
+                          />
+                        </FieldRow>
+                      );
+                    })}
                   </div>
                 </div>
               );
@@ -131,10 +168,10 @@ export function BuildingsStadiumTab({
         )}
       </SectionCard>
 
-      {/* Upgrades[] */}
+      {/* Facility Upgrades */}
       <SectionCard
         title={`Facility Upgrades (${upgrades.length})`}
-        description={`Max facility rating: 0–${DIRECTION_ENUMS.limits.max_facility}.`}
+        description={`Training, youth, and corporate facility projects (rating 0–${DIRECTION_ENUMS.limits.max_facility}).`}
       >
         {upgrades.length === 0 ? (
           <p className="text-xs text-[#9CA3AF]">No facility upgrades recorded.</p>
@@ -143,28 +180,33 @@ export function BuildingsStadiumTab({
             {upgrades.map((_, idx) => {
               const uPtr = (k: string) => ptr("Upgrades", idx, k);
               const finished = asBool(getVal(uPtr("Finished")), false);
+              const facilityId = asNumber(getVal(uPtr("Facility")), 0);
+              const upgradeTitle = getFacilityUpgradeTitle(facilityId);
+              const facilityMeta = metaOf("Upgrades.Facility");
+              const finishedMeta = metaOf("Upgrades.Finished");
+              const insuredMeta = metaOf("Upgrades.Insured");
+
               return (
                 <div
                   key={idx}
                   className="rounded border border-[#262C38] bg-[#0F1115] p-3"
                 >
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="font-mono-tabular text-xs font-medium text-[#E5E7EB]">
-                      Upgrade #{idx}
-                    </span>
+                    <span className="text-xs font-medium text-[#E5E7EB]">{upgradeTitle}</span>
                     {finished ? <FmCommittedBadge /> : null}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
                     <FieldRow
-                      label="Facility"
+                      label={facilityMeta.label}
+                      tooltip={facilityMeta.tooltip}
                       dirty={dirty.isDirty(uPtr("Facility"))}
                       onRevert={() => dirty.revertPointer(uPtr("Facility"))}
                     >
                       <SelectInput
-                        value={asNumber(getVal(uPtr("Facility")), 0)}
+                        value={facilityId}
                         numeric
                         options={FACILITY_OPTIONS}
-                        ariaLabel={`Upgrade ${idx} Facility`}
+                        ariaLabel={`${upgradeTitle} ${facilityMeta.label}`}
                         onChange={(v) => setVal(uPtr("Facility"), v)}
                       />
                     </FieldRow>
@@ -179,27 +221,32 @@ export function BuildingsStadiumTab({
                         ["Paid", 0, 999_999_999],
                         ["Risk", 0, 100],
                       ] as const
-                    ).map(([f, min, max]) => (
-                      <FieldRow
-                        key={f}
-                        label={f}
-                        dirty={dirty.isDirty(uPtr(f))}
-                        onRevert={() => dirty.revertPointer(uPtr(f))}
-                      >
-                        <NumberInput
-                          value={asNumber(getVal(uPtr(f)), 0)}
-                          min={min}
-                          max={max}
-                          ariaLabel={`Upgrade ${idx} ${f}`}
-                          onChange={(v) => setVal(uPtr(f), v)}
-                        />
-                      </FieldRow>
-                    ))}
+                    ).map(([f, min, max]) => {
+                      const fMeta = metaOf(`Upgrades.${f}`);
+                      return (
+                        <FieldRow
+                          key={f}
+                          label={fMeta.label}
+                          tooltip={fMeta.tooltip}
+                          dirty={dirty.isDirty(uPtr(f))}
+                          onRevert={() => dirty.revertPointer(uPtr(f))}
+                        >
+                          <NumberInput
+                            value={asNumber(getVal(uPtr(f)), 0)}
+                            min={min}
+                            max={max}
+                            ariaLabel={`${upgradeTitle} ${fMeta.label}`}
+                            onChange={(v) => setVal(uPtr(f), v)}
+                          />
+                        </FieldRow>
+                      );
+                    })}
 
                     <FieldRow
-                      label="Finished"
+                      label={finishedMeta.label}
+                      tooltip={finishedMeta.tooltip}
                       caution={!finished}
-                      hint="Keep false on active upgrades"
+                      hint="Keep Off on active upgrades"
                       dirty={dirty.isDirty(uPtr("Finished"))}
                       onRevert={() => dirty.revertPointer(uPtr("Finished"))}
                     >
@@ -211,7 +258,8 @@ export function BuildingsStadiumTab({
 
                     {mode === "advanced" ? (
                       <FieldRow
-                        label="Insured"
+                        label={insuredMeta.label}
+                        tooltip={insuredMeta.tooltip}
                         dirty={dirty.isDirty(uPtr("Insured"))}
                         onRevert={() => dirty.revertPointer(uPtr("Insured"))}
                       >
@@ -229,7 +277,7 @@ export function BuildingsStadiumTab({
         )}
       </SectionCard>
 
-      {/* StadiumWorks[] */}
+      {/* Stadium Works */}
       <SectionCard title={`Stadium Works (${stadiumWorks.length})`}>
         {stadiumWorks.length === 0 ? (
           <p className="text-xs text-[#9CA3AF]">No stadium works recorded.</p>
@@ -238,64 +286,76 @@ export function BuildingsStadiumTab({
             {stadiumWorks.map((_, idx) => {
               const sPtr = (k: string) => ptr("StadiumWorks", idx, k);
               const finished = asBool(getVal(sPtr("Finished")), false);
+              const kindId = asNumber(getVal(sPtr("Kind")), 0);
+              const standId = asNumber(getVal(sPtr("Stand")), 0);
+              const workTitle = getStadiumWorkTitle(kindId, standId);
+              const kindMeta = metaOf("StadiumWorks.Kind");
+              const standMeta = metaOf("StadiumWorks.Stand");
+              const finishedMeta = metaOf("StadiumWorks.Finished");
+
               return (
                 <div
                   key={idx}
                   className="rounded border border-[#262C38] bg-[#0F1115] p-3"
                 >
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="font-mono-tabular text-xs font-medium text-[#E5E7EB]">
-                      Stadium Work #{idx}
-                    </span>
+                    <span className="text-xs font-medium text-[#E5E7EB]">{workTitle}</span>
                     {finished ? <FmCommittedBadge /> : null}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
                     <FieldRow
-                      label="Kind"
+                      label={kindMeta.label}
+                      tooltip={kindMeta.tooltip}
                       dirty={dirty.isDirty(sPtr("Kind"))}
                       onRevert={() => dirty.revertPointer(sPtr("Kind"))}
                     >
                       <SelectInput
-                        value={asNumber(getVal(sPtr("Kind")), 0)}
+                        value={kindId}
                         numeric
                         options={STADIUM_WORK_OPTIONS}
-                        ariaLabel={`StadiumWork ${idx} Kind`}
+                        ariaLabel={`${workTitle} ${kindMeta.label}`}
                         onChange={(v) => setVal(sPtr("Kind"), v)}
                       />
                     </FieldRow>
 
                     <FieldRow
-                      label="Stand"
+                      label={standMeta.label}
+                      tooltip={standMeta.tooltip}
                       dirty={dirty.isDirty(sPtr("Stand"))}
                       onRevert={() => dirty.revertPointer(sPtr("Stand"))}
                     >
                       <SelectInput
-                        value={asNumber(getVal(sPtr("Stand")), 0)}
+                        value={standId}
                         numeric
                         options={STAND_OPTIONS}
-                        ariaLabel={`StadiumWork ${idx} Stand`}
+                        ariaLabel={`${workTitle} ${standMeta.label}`}
                         onChange={(v) => setVal(sPtr("Stand"), v)}
                       />
                     </FieldRow>
 
-                    {(["Months", "Done", "Cost", "Paid"] as const).map((f) => (
-                      <FieldRow
-                        key={f}
-                        label={f}
-                        dirty={dirty.isDirty(sPtr(f))}
-                        onRevert={() => dirty.revertPointer(sPtr(f))}
-                      >
-                        <NumberInput
-                          value={asNumber(getVal(sPtr(f)), 0)}
-                          min={0}
-                          ariaLabel={`StadiumWork ${idx} ${f}`}
-                          onChange={(v) => setVal(sPtr(f), v)}
-                        />
-                      </FieldRow>
-                    ))}
+                    {(["Months", "Done", "Cost", "Paid"] as const).map((f) => {
+                      const fMeta = metaOf(`StadiumWorks.${f}`);
+                      return (
+                        <FieldRow
+                          key={f}
+                          label={fMeta.label}
+                          tooltip={fMeta.tooltip}
+                          dirty={dirty.isDirty(sPtr(f))}
+                          onRevert={() => dirty.revertPointer(sPtr(f))}
+                        >
+                          <NumberInput
+                            value={asNumber(getVal(sPtr(f)), 0)}
+                            min={0}
+                            ariaLabel={`${workTitle} ${fMeta.label}`}
+                            onChange={(v) => setVal(sPtr(f), v)}
+                          />
+                        </FieldRow>
+                      );
+                    })}
 
                     <FieldRow
-                      label="Finished"
+                      label={finishedMeta.label}
+                      tooltip={finishedMeta.tooltip}
                       caution={!finished}
                       dirty={dirty.isDirty(sPtr("Finished"))}
                       onRevert={() => dirty.revertPointer(sPtr("Finished"))}
@@ -313,46 +373,46 @@ export function BuildingsStadiumTab({
         )}
       </SectionCard>
 
-      {/* StandAges & StandClosedUntil */}
+      {/* Stadium Stands — Age & Closure */}
       <SectionCard
         title="Stadium Stands — Age & Closure"
-        description="8 verified stand sectors (0 = Top stand through 7 = Top-left corner)."
+        description="Condition age and temporary safety closures across all eight stadium sectors."
       >
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {DIRECTION_ENUMS.stands.items.map((stand) => {
-            const agePtr = ptr("StandAges", stand.id);
-            const closedPtr = ptr("StandClosedUntil", stand.id);
-            const closedVal = asNumber(standClosed[stand.id], 0);
+          {STAND_LABELS.map((standLabel, standId) => {
+            const agePtr = ptr("StandAges", standId);
+            const closedPtr = ptr("StandClosedUntil", standId);
+            const closedVal = asNumber(standClosed[standId], 0);
             return (
               <div
-                key={stand.id}
+                key={standId}
                 className="space-y-2 rounded border border-[#262C38] bg-[#0F1115] p-2.5"
               >
-                <p className="text-xs font-medium text-[#E5E7EB]">
-                  {stand.id}: {stand.label}
-                </p>
+                <p className="text-xs font-medium text-[#E5E7EB]">{standLabel}</p>
                 <FieldRow
-                  label="Age"
+                  label={standAgeMeta.label}
+                  tooltip={standAgeMeta.tooltip}
                   dirty={dirty.isDirty(agePtr)}
                   onRevert={() => dirty.revertPointer(agePtr)}
                 >
                   <NumberInput
-                    value={asNumber(standAges[stand.id], 0)}
+                    value={asNumber(standAges[standId], 0)}
                     min={0}
-                    ariaLabel={`${stand.label} Age`}
+                    ariaLabel={`${standLabel} ${standAgeMeta.label}`}
                     onChange={(v) => setVal(agePtr, v)}
                   />
                 </FieldRow>
                 <FieldRow
-                  label="ClosedUntil"
-                  hint={closedVal > 0 ? formatDayStamp(closedVal) : "Open (0)"}
+                  label={standClosedMeta.label}
+                  tooltip={standClosedMeta.tooltip}
+                  hint={closedVal > 0 ? formatDayStamp(closedVal) : "Open"}
                   dirty={dirty.isDirty(closedPtr)}
                   onRevert={() => dirty.revertPointer(closedPtr)}
                 >
                   <NumberInput
                     value={closedVal}
                     min={0}
-                    ariaLabel={`${stand.label} ClosedUntil`}
+                    ariaLabel={`${standLabel} ${standClosedMeta.label}`}
                     onChange={(v) => setVal(closedPtr, v)}
                   />
                 </FieldRow>
@@ -363,14 +423,16 @@ export function BuildingsStadiumTab({
       </SectionCard>
 
       {mode === "advanced" ? (
-        <SectionCard title="Advanced Ground & Insurance Fields">
+        <SectionCard title="Advanced Ground & Insurance Settings">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {(["StandsInsured", "Insured", "Maintenance"] as const).map((f) => {
               const p = ptr(f);
+              const fMeta = metaOf(f);
               return (
                 <FieldRow
                   key={f}
-                  label={f === "Insured" ? "Insured / InjuryInsured" : f}
+                  label={fMeta.label}
+                  tooltip={fMeta.tooltip}
                   dirty={dirty.isDirty(p)}
                   onRevert={() => dirty.revertPointer(p)}
                 >
@@ -383,32 +445,35 @@ export function BuildingsStadiumTab({
             })}
 
             <FieldRow
-              label="MaintenancePaid"
+              label={maintPaidMeta.label}
+              tooltip={maintPaidMeta.tooltip}
               dirty={dirty.isDirty(ptr("MaintenancePaid"))}
               onRevert={() => dirty.revertPointer(ptr("MaintenancePaid"))}
             >
               <NumberInput
                 value={asNumber(getVal(ptr("MaintenancePaid")), 0)}
                 min={0}
-                ariaLabel="MaintenancePaid"
+                ariaLabel={maintPaidMeta.label}
                 onChange={(v) => setVal(ptr("MaintenancePaid"), v)}
               />
             </FieldRow>
 
             {(["StadiumName", "HomeStadiumName"] as const).map((f) => {
               const p = ptr(f);
+              const fMeta = metaOf(f);
               const raw = getVal(p);
               return (
                 <FieldRow
                   key={f}
-                  label={f}
+                  label={fMeta.label}
+                  tooltip={fMeta.tooltip}
                   dirty={dirty.isDirty(p)}
                   onRevert={() => dirty.revertPointer(p)}
                 >
                   <TextInput
                     value={typeof raw === "string" ? raw : null}
                     nullable
-                    ariaLabel={f}
+                    ariaLabel={fMeta.label}
                     onChange={(v) => setVal(p, v)}
                   />
                 </FieldRow>
@@ -416,16 +481,17 @@ export function BuildingsStadiumTab({
             })}
 
             <FieldRow
-              label="HomeStadiumCap"
+              label={homeCapMeta.label}
+              tooltip={homeCapMeta.tooltip}
               badge={<FmCommittedBadge />}
-              hint="Cached from FM27 stadium capacity"
+              hint="Synced from FM27 stadium capacity"
               dirty={dirty.isDirty(ptr("HomeStadiumCap"))}
               onRevert={() => dirty.revertPointer(ptr("HomeStadiumCap"))}
             >
               <NumberInput
                 value={asNumber(getVal(ptr("HomeStadiumCap")), 0)}
                 min={0}
-                ariaLabel="HomeStadiumCap"
+                ariaLabel={homeCapMeta.label}
                 onChange={(v) => setVal(ptr("HomeStadiumCap"), v)}
               />
             </FieldRow>

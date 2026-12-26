@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { NumberInput, SectionCard, TextInput } from "@/components/ui/FormControls";
+import {
+  FieldLabel,
+  NumberInput,
+  SectionCard,
+  SelectInput,
+  TextInput,
+  type EditorMode,
+  type SelectOption,
+} from "@/components/ui/FormControls";
+import { ACADEMY_FIELD_META, humanizeKey, NETWORK_KIND_LABELS } from "@/data/fieldMeta";
 import type { DirtyStore } from "@/state/dirtyStore";
 import { formatDayStamp } from "@/utils/dates";
 import { buildPointer, getByPointer } from "@/utils/jsonPointer";
@@ -17,13 +26,39 @@ interface NetworkEntry {
   Started: number;
 }
 
+function metaOf(key: string) {
+  return (
+    ACADEMY_FIELD_META[key] ?? {
+      label: humanizeKey(key),
+      group: "Network",
+      tooltip: "",
+    }
+  );
+}
+
+const BASE_KIND_OPTIONS: readonly SelectOption<number>[] = Object.entries(
+  NETWORK_KIND_LABELS,
+).map(([k, label]) => ({
+  value: Number(k),
+  label,
+}));
+
+function getKindOptions(currentVal: number): readonly SelectOption<number>[] {
+  if (Object.prototype.hasOwnProperty.call(NETWORK_KIND_LABELS, currentVal)) {
+    return BASE_KIND_OPTIONS;
+  }
+  return [...BASE_KIND_OPTIONS, { value: currentVal, label: `Type #${currentVal}` }];
+}
+
 export function NetworkTab({
   baseDoc,
   clubUid,
+  mode,
   dirty,
 }: {
   baseDoc: unknown;
   clubUid: string;
+  mode: EditorMode;
   dirty: DirtyStore;
 }) {
   const netPtr = buildPointer(["Clubs", clubUid, "Network"]);
@@ -41,7 +76,6 @@ export function NetworkTab({
   };
 
   const updateRowField = (idx: number, field: keyof NetworkEntry, value: string | number) => {
-    // If array itself isn't staged as a whole replacement, stage fine-grained pointer; otherwise update staged array.
     if (dirty.isDirty(netPtr)) {
       const next = currentNet.map((item, i) => {
         if (i !== idx) return item;
@@ -78,32 +112,67 @@ export function NetworkTab({
     setNewCode("");
   };
 
+  const nameMeta = metaOf("Network.Name");
+  const kindMeta = metaOf("Network.Kind");
+  const untilMeta = metaOf("Network.Until");
+  const startedMeta = metaOf("Network.Started");
+  const nationMeta = metaOf("Network.Nation");
+  const codeMeta = metaOf("Network.Code");
+  const openedMeta = metaOf("Network.Opened");
+  const paidMeta = metaOf("Network.Paid");
+
+  const colSpan = mode === "advanced" ? 9 : 5;
+
   return (
     <div className="space-y-4">
       <SectionCard
         title={`Partner Academies & Scouting Network (${currentNet.length})`}
-        description="Edit Nation UID, Name, Code, Kind, expiry year (Until), Opened, Paid, and Started day stamp."
+        description="Partner academies and seasonal scouting missions feeding foreign youth prospects into your centre."
       >
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead className="border-b border-[#262C38] text-[11px] uppercase tracking-wider text-[#9CA3AF]">
               <tr>
-                <th className="px-2 py-2">Nation UID</th>
-                <th className="px-2 py-2">Name</th>
-                <th className="px-2 py-2">Code</th>
-                <th className="px-2 py-2">Kind</th>
-                <th className="px-2 py-2">Until</th>
-                <th className="px-2 py-2">Opened</th>
-                <th className="px-2 py-2">Paid</th>
-                <th className="px-2 py-2">Started</th>
+                <th className="px-2 py-2">
+                  <FieldLabel label={nameMeta.label} tooltip={nameMeta.tooltip} />
+                </th>
+                <th className="px-2 py-2">
+                  <FieldLabel label={kindMeta.label} tooltip={kindMeta.tooltip} />
+                </th>
+                {mode === "advanced" ? (
+                  <>
+                    <th className="px-2 py-2">
+                      <FieldLabel label={nationMeta.label} tooltip={nationMeta.tooltip} />
+                    </th>
+                    <th className="px-2 py-2">
+                      <FieldLabel label={codeMeta.label} tooltip={codeMeta.tooltip} />
+                    </th>
+                  </>
+                ) : null}
+                <th className="px-2 py-2">
+                  <FieldLabel label={untilMeta.label} tooltip={untilMeta.tooltip} />
+                </th>
+                {mode === "advanced" ? (
+                  <>
+                    <th className="px-2 py-2">
+                      <FieldLabel label={openedMeta.label} tooltip={openedMeta.tooltip} />
+                    </th>
+                    <th className="px-2 py-2">
+                      <FieldLabel label={paidMeta.label} tooltip={paidMeta.tooltip} />
+                    </th>
+                  </>
+                ) : null}
+                <th className="px-2 py-2">
+                  <FieldLabel label={startedMeta.label} tooltip={startedMeta.tooltip} />
+                </th>
                 <th className="px-2 py-2 text-right">Remove</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#262C38]/60">
               {currentNet.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-2 py-4 text-center text-[#9CA3AF]">
-                    No network entries configured.
+                  <td colSpan={colSpan} className="px-2 py-4 text-center text-[#9CA3AF]">
+                    No partner countries configured yet.
                   </td>
                 </tr>
               ) : (
@@ -117,74 +186,94 @@ export function NetworkTab({
                           buildPointer(["Clubs", clubUid, "Network", idx, f]),
                         );
                   const started = asNumber(fieldVal("Started"), 0);
+                  const kindVal = asNumber(fieldVal("Kind"), 1);
+                  const countryLabel = asString(fieldVal("Name"), `Country #${idx + 1}`);
                   return (
                     <tr key={idx} className="hover:bg-[#1D222C]/40">
-                      <td className="w-24 px-1.5 py-1.5">
-                        <NumberInput
-                          value={asNumber(fieldVal("Nation"), 0)}
-                          ariaLabel={`Network ${idx} Nation`}
-                          onChange={(v) => updateRowField(idx, "Nation", v)}
-                        />
-                      </td>
-                      <td className="min-w-32 px-1.5 py-1.5">
+                      <td className="min-w-36 px-1.5 py-2">
                         <TextInput
                           value={asString(fieldVal("Name"), "")}
-                          ariaLabel={`Network ${idx} Name`}
+                          ariaLabel={`${countryLabel} ${nameMeta.label}`}
                           onChange={(v) => updateRowField(idx, "Name", v ?? "")}
                         />
                       </td>
-                      <td className="w-20 px-1.5 py-1.5">
-                        <TextInput
-                          value={asString(fieldVal("Code"), "")}
-                          maxLength={6}
-                          ariaLabel={`Network ${idx} Code`}
-                          onChange={(v) => updateRowField(idx, "Code", v ?? "")}
-                        />
-                      </td>
-                      <td className="w-20 px-1.5 py-1.5">
-                        <NumberInput
-                          value={asNumber(fieldVal("Kind"), 0)}
-                          ariaLabel={`Network ${idx} Kind`}
+                      <td className="min-w-44 px-1.5 py-2">
+                        <SelectInput
+                          value={kindVal}
+                          numeric
+                          options={getKindOptions(kindVal)}
+                          ariaLabel={`${countryLabel} ${kindMeta.label}`}
                           onChange={(v) => updateRowField(idx, "Kind", v)}
                         />
                       </td>
-                      <td className="w-24 px-1.5 py-1.5">
+                      {mode === "advanced" ? (
+                        <>
+                          <td className="w-24 px-1.5 py-2">
+                            <NumberInput
+                              value={asNumber(fieldVal("Nation"), 0)}
+                              ariaLabel={`${countryLabel} ${nationMeta.label}`}
+                              onChange={(v) => updateRowField(idx, "Nation", v)}
+                            />
+                          </td>
+                          <td className="w-20 px-1.5 py-2">
+                            <TextInput
+                              value={asString(fieldVal("Code"), "")}
+                              maxLength={6}
+                              ariaLabel={`${countryLabel} ${codeMeta.label}`}
+                              onChange={(v) => updateRowField(idx, "Code", v ?? "")}
+                            />
+                          </td>
+                        </>
+                      ) : null}
+                      <td className="w-24 px-1.5 py-2">
                         <NumberInput
                           value={asNumber(fieldVal("Until"), 2027)}
-                          ariaLabel={`Network ${idx} Until`}
+                          ariaLabel={`${countryLabel} ${untilMeta.label}`}
                           onChange={(v) => updateRowField(idx, "Until", v)}
                         />
                       </td>
-                      <td className="w-24 px-1.5 py-1.5">
-                        <NumberInput
-                          value={asNumber(fieldVal("Opened"), 0)}
-                          ariaLabel={`Network ${idx} Opened`}
-                          onChange={(v) => updateRowField(idx, "Opened", v)}
-                        />
+                      {mode === "advanced" ? (
+                        <>
+                          <td className="w-24 px-1.5 py-2">
+                            <NumberInput
+                              value={asNumber(fieldVal("Opened"), 0)}
+                              ariaLabel={`${countryLabel} ${openedMeta.label}`}
+                              onChange={(v) => updateRowField(idx, "Opened", v)}
+                            />
+                          </td>
+                          <td className="w-28 px-1.5 py-2">
+                            <NumberInput
+                              value={asNumber(fieldVal("Paid"), 0)}
+                              ariaLabel={`${countryLabel} ${paidMeta.label}`}
+                              onChange={(v) => updateRowField(idx, "Paid", v)}
+                            />
+                          </td>
+                        </>
+                      ) : null}
+                      <td className="w-32 px-1.5 py-2">
+                        {mode === "advanced" ? (
+                          <>
+                            <NumberInput
+                              value={started}
+                              ariaLabel={`${countryLabel} ${startedMeta.label}`}
+                              onChange={(v) => updateRowField(idx, "Started", v)}
+                            />
+                            <span className="font-mono-tabular mt-0.5 block text-[10px] text-[#9CA3AF]">
+                              {formatDayStamp(started)}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="font-mono-tabular text-xs text-[#9CA3AF]">
+                            {formatDayStamp(started)}
+                          </span>
+                        )}
                       </td>
-                      <td className="w-28 px-1.5 py-1.5">
-                        <NumberInput
-                          value={asNumber(fieldVal("Paid"), 0)}
-                          ariaLabel={`Network ${idx} Paid`}
-                          onChange={(v) => updateRowField(idx, "Paid", v)}
-                        />
-                      </td>
-                      <td className="w-32 px-1.5 py-1.5">
-                        <NumberInput
-                          value={started}
-                          ariaLabel={`Network ${idx} Started`}
-                          onChange={(v) => updateRowField(idx, "Started", v)}
-                        />
-                        <span className="font-mono-tabular block text-[10px] text-[#9CA3AF]">
-                          {formatDayStamp(started)}
-                        </span>
-                      </td>
-                      <td className="px-1.5 py-1.5 text-right">
+                      <td className="px-1.5 py-2 text-right">
                         <button
                           type="button"
                           onClick={() => handleRemove(idx)}
                           className="rounded border border-[#262C38] bg-[#0F1115] p-1.5 text-[#9CA3AF] hover:border-[#B83232]/70 hover:text-[#F2A7A7]"
-                          aria-label={`Remove network row ${idx}`}
+                          aria-label={`Remove ${countryLabel}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -198,10 +287,16 @@ export function NetworkTab({
         </div>
       </SectionCard>
 
-      <SectionCard title="Add Partner Country">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-6">
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-[11px] text-[#9CA3AF]">Country Name</label>
+      <SectionCard title="Add Country">
+        <div
+          className={`grid grid-cols-1 gap-3 ${
+            mode === "advanced" ? "sm:grid-cols-6" : "sm:grid-cols-4"
+          }`}
+        >
+          <div className={mode === "advanced" ? "sm:col-span-2" : ""}>
+            <div className="mb-1">
+              <FieldLabel label={nameMeta.label} tooltip={nameMeta.tooltip} />
+            </div>
             <TextInput
               value={newName}
               placeholder="e.g. Spain"
@@ -209,39 +304,84 @@ export function NetworkTab({
               onChange={(v) => setNewName(v ?? "")}
             />
           </div>
+
           <div>
-            <label className="mb-1 block text-[11px] text-[#9CA3AF]">Code</label>
-            <TextInput
-              value={newCode}
-              placeholder="esp"
-              maxLength={6}
-              ariaLabel="New country code"
-              onChange={(v) => setNewCode(v ?? "")}
+            <div className="mb-1">
+              <FieldLabel label={kindMeta.label} tooltip={kindMeta.tooltip} />
+            </div>
+            <SelectInput
+              value={newKind}
+              numeric
+              options={BASE_KIND_OPTIONS}
+              ariaLabel="New country type"
+              onChange={setNewKind}
             />
           </div>
-          <div>
-            <label className="mb-1 block text-[11px] text-[#9CA3AF]">Nation UID</label>
-            <NumberInput value={newNation} ariaLabel="New nation UID" onChange={setNewNation} />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] text-[#9CA3AF]">Until Year</label>
-            <NumberInput value={newUntil} ariaLabel="New until year" onChange={setNewUntil} />
-          </div>
-          <div className="flex items-end gap-2">
-            <div className="w-16">
-              <label className="mb-1 block text-[11px] text-[#9CA3AF]">Kind</label>
-              <NumberInput value={newKind} ariaLabel="New kind" onChange={setNewKind} />
+
+          {mode === "advanced" ? (
+            <>
+              <div>
+                <div className="mb-1">
+                  <FieldLabel label={codeMeta.label} tooltip={codeMeta.tooltip} />
+                </div>
+                <TextInput
+                  value={newCode}
+                  placeholder="esp"
+                  maxLength={6}
+                  ariaLabel="New country code"
+                  onChange={(v) => setNewCode(v ?? "")}
+                />
+              </div>
+              <div>
+                <div className="mb-1">
+                  <FieldLabel label={nationMeta.label} tooltip={nationMeta.tooltip} />
+                </div>
+                <NumberInput
+                  value={newNation}
+                  ariaLabel="New nation UID"
+                  onChange={setNewNation}
+                />
+              </div>
+            </>
+          ) : null}
+
+          <div className={mode === "advanced" ? "flex items-end gap-2" : ""}>
+            <div className={mode === "advanced" ? "w-20" : ""}>
+              <div className="mb-1">
+                <FieldLabel label={untilMeta.label} tooltip={untilMeta.tooltip} />
+              </div>
+              <NumberInput
+                value={newUntil}
+                ariaLabel="New active until year"
+                onChange={setNewUntil}
+              />
             </div>
-            <button
-              type="button"
-              onClick={handleAdd}
-              disabled={!newName.trim()}
-              className="inline-flex h-[30px] flex-1 items-center justify-center gap-1 rounded border border-[#3B6EA5] bg-[#3B6EA5] px-2.5 text-xs font-medium text-[#E5E7EB] hover:bg-[#467CB7] disabled:opacity-45"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Add
-            </button>
+            {mode === "advanced" ? (
+              <button
+                type="button"
+                onClick={handleAdd}
+                disabled={!newName.trim()}
+                className="inline-flex h-[30px] flex-1 items-center justify-center gap-1 rounded border border-[#3B6EA5] bg-[#3B6EA5] px-2.5 text-xs font-medium text-[#E5E7EB] hover:bg-[#467CB7] disabled:opacity-45"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add
+              </button>
+            ) : null}
           </div>
+
+          {mode === "basic" ? (
+            <div className="flex items-end">
+              <button
+                type="button"
+                onClick={handleAdd}
+                disabled={!newName.trim()}
+                className="inline-flex h-[30px] w-full items-center justify-center gap-1.5 rounded border border-[#3B6EA5] bg-[#3B6EA5] px-3 text-xs font-medium text-[#E5E7EB] hover:bg-[#467CB7] disabled:opacity-45"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Country
+              </button>
+            </div>
+          ) : null}
         </div>
       </SectionCard>
     </div>

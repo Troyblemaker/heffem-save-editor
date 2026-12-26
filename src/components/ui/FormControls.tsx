@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
-import { AlertTriangle, Database, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { AlertTriangle, Database, Info, RotateCcw } from "lucide-react";
 
 export type EditorMode = "basic" | "advanced";
 
@@ -103,8 +104,153 @@ export function SectionCard({
   );
 }
 
+export function FieldLabel({
+  label,
+  tooltip,
+  caution,
+}: {
+  label: string;
+  tooltip?: string;
+  caution?: boolean;
+}) {
+  const tooltipId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; above: boolean } | null>(null);
+
+  const updatePosition = useCallback(() => {
+    const el = triggerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const width = 256;
+    const margin = 8;
+    let left = rect.left;
+    if (left + width > window.innerWidth - margin) {
+      left = Math.max(margin, rect.right - width);
+    }
+    if (left < margin) {
+      left = margin;
+    }
+    const above = rect.bottom + 110 > window.innerHeight && rect.top > 120;
+    const top = above ? rect.top - 6 : rect.bottom + 6;
+    setCoords({ top, left, above });
+  }, []);
+
+  const show = useCallback(() => {
+    updatePosition();
+    setOpen(true);
+  }, [updatePosition]);
+
+  const hide = useCallback(() => {
+    setOpen(false);
+    setPinned(false);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updatePosition();
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        hide();
+      }
+    };
+    const onPointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        triggerRef.current?.contains(target) ||
+        popoverRef.current?.contains(target)
+      ) {
+        return;
+      }
+      hide();
+    };
+    const onViewportChange = () => updatePosition();
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("scroll", onViewportChange, true);
+    window.addEventListener("resize", onViewportChange);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("scroll", onViewportChange, true);
+      window.removeEventListener("resize", onViewportChange);
+    };
+  }, [open, hide, updatePosition]);
+
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1">
+      <span
+        className={`truncate text-xs font-medium ${
+          caution ? "text-[#E3B261]" : "text-[#E5E7EB]"
+        }`}
+      >
+        {label}
+      </span>
+      {tooltip ? (
+        <>
+          <button
+            ref={triggerRef}
+            type="button"
+            aria-label={`Info: ${label}`}
+            aria-expanded={open}
+            aria-describedby={open ? tooltipId : undefined}
+            onMouseEnter={show}
+            onMouseLeave={() => {
+              if (!pinned) setOpen(false);
+            }}
+            onFocus={show}
+            onBlur={() => {
+              if (!pinned) setOpen(false);
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (pinned) {
+                hide();
+              } else {
+                updatePosition();
+                setPinned(true);
+                setOpen(true);
+              }
+            }}
+            className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded text-[#9CA3AF]/80 transition-colors hover:text-[#E5E7EB] focus:outline-none focus:ring-1 focus:ring-[#3B6EA5] ${
+              open ? "text-[#E5E7EB]" : ""
+            }`}
+          >
+            <Info className="h-3 w-3" />
+          </button>
+          {open && coords
+            ? createPortal(
+                <div
+                  ref={popoverRef}
+                  id={tooltipId}
+                  role="tooltip"
+                  style={{
+                    position: "fixed",
+                    top: coords.above ? undefined : coords.top,
+                    bottom: coords.above ? window.innerHeight - coords.top : undefined,
+                    left: coords.left,
+                    width: 256,
+                  }}
+                  className="z-[100] rounded border border-[#364054] bg-[#1D222C] p-2.5 text-[11px] font-normal leading-relaxed text-[#E5E7EB] shadow-xl"
+                >
+                  {tooltip}
+                </div>,
+                document.body,
+              )
+            : null}
+        </>
+      ) : null}
+    </span>
+  );
+}
+
 export function FieldRow({
   label,
+  tooltip,
   hint,
   dirty,
   onRevert,
@@ -113,6 +259,7 @@ export function FieldRow({
   children,
 }: {
   label: string;
+  tooltip?: string;
   hint?: string;
   dirty?: boolean;
   onRevert?: () => void;
@@ -138,13 +285,7 @@ export function FieldRow({
               title="Modified (staged)"
             />
           ) : null}
-          <span
-            className={`truncate text-xs font-medium ${
-              caution ? "text-[#E3B261]" : "text-[#E5E7EB]"
-            }`}
-          >
-            {label}
-          </span>
+          <FieldLabel label={label} tooltip={tooltip} caution={caution} />
           {badge}
         </div>
         {dirty && onRevert ? (
@@ -330,7 +471,7 @@ export function ToggleInput({
         onChange={(e) => onChange(e.target.checked)}
         className="h-3.5 w-3.5 rounded border-[#262C38] bg-[#0F1115] accent-[#3B6EA5]"
       />
-      <span>{label ?? (checked ? "Enabled" : "Disabled")}</span>
+      <span>{label ?? (checked ? "Enabled" : "Off")}</span>
     </label>
   );
 }
@@ -340,6 +481,9 @@ export function RecordNumberGrid({
   baseRecord,
   basePointer,
   labels,
+  formatLabel,
+  tooltip,
+  getTooltip,
   min,
   max,
   onChange,
@@ -350,6 +494,9 @@ export function RecordNumberGrid({
   baseRecord: Record<string, unknown>;
   basePointer: string;
   labels?: Record<string, string>;
+  formatLabel?: (key: string) => string;
+  tooltip?: string;
+  getTooltip?: (key: string) => string;
   min?: number;
   max?: number;
   onChange: (pointer: string, oldVal: unknown, nextVal: number) => void;
@@ -366,10 +513,12 @@ export function RecordNumberGrid({
         const ptr = `${basePointer}/${k.replace(/~/g, "~0").replace(/\//g, "~1")}`;
         const val = typeof record[k] === "number" ? (record[k] as number) : 0;
         const oldVal = baseRecord[k];
+        const displayLabel = labels?.[k] ?? formatLabel?.(k) ?? k;
         return (
           <FieldRow
             key={k}
-            label={labels?.[k] ?? k}
+            label={displayLabel}
+            tooltip={getTooltip ? getTooltip(k) : tooltip}
             dirty={isDirty(ptr)}
             onRevert={() => onRevert(ptr)}
           >
@@ -377,7 +526,7 @@ export function RecordNumberGrid({
               value={val}
               min={min}
               max={max}
-              ariaLabel={labels?.[k] ?? k}
+              ariaLabel={displayLabel}
               onChange={(next) => onChange(ptr, oldVal, next)}
             />
           </FieldRow>

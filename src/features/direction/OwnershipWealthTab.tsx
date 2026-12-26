@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { DIRECTION_ENUMS } from "@/data/enums";
+import { DIRECTION_FIELD_META, humanizeKey } from "@/data/fieldMeta";
 import {
   FieldRow,
   NumberInput,
@@ -11,6 +12,16 @@ import {
 import type { DirtyStore } from "@/state/dirtyStore";
 import { buildPointer, getByPointer } from "@/utils/jsonPointer";
 import { asBool, asNumber, asRecord } from "@/utils/safeJson";
+
+function metaOf(key: string) {
+  return (
+    DIRECTION_FIELD_META[key] ?? {
+      label: humanizeKey(key),
+      group: "Ownership & Wealth",
+      tooltip: "",
+    }
+  );
+}
 
 export function OwnershipWealthTab({
   baseDoc,
@@ -43,31 +54,36 @@ export function OwnershipWealthTab({
 
   const shareTier =
     shares >= limits.majority_pct
-      ? `Majority (>= ${limits.majority_pct}% — triggers managerUnsackable)`
+      ? `Majority (${limits.majority_pct}%+ — grants unsackable protection)`
       : shares >= limits.block_pct
-        ? `Blocking minority (>= ${limits.block_pct}%)`
+        ? `Blocking minority (${limits.block_pct}%+)`
         : shares >= limits.minority_pct
-          ? `Minority stake (>= ${limits.minority_pct}%)`
+          ? `Minority stake (${limits.minority_pct}%+)`
           : shares >= limits.seat_pct
-            ? `Board seat (>= ${limits.seat_pct}%)`
-            : `Below board seat (< ${limits.seat_pct}%)`;
+            ? `Board seat (${limits.seat_pct}%+)`
+            : `Below board seat (under ${limits.seat_pct}%)`;
+
+  const wealthMeta = metaOf("Coaches.Wealth");
+  const rateMeta = metaOf("Coaches.Rate");
+  const sharesMeta = metaOf("Shares");
+  const legacyWealthMeta = metaOf("CoachWealth");
 
   return (
     <div className="space-y-4">
       <SectionCard
-        title="Primary Manager Wealth (Coaches.<id>.*)"
-        description="Active manager personal wealth stored at top-level Coaches.<id>.Wealth (separate from legacy Clubs.<id>.CoachWealth)."
+        title="Manager Personal Wealth"
+        description="Personal wealth balance and salary savings rate tracked across your managerial career."
         actions={
           coachIds.length > 1 ? (
             <select
-              aria-label="Select Coach ID"
+              aria-label="Select Manager Profile"
               value={activeCoachId}
               onChange={(e) => setSelectedCoachId(e.target.value)}
               className="font-mono-tabular rounded border border-[#262C38] bg-[#0F1115] px-2 py-1 text-xs text-[#E5E7EB]"
             >
               {coachIds.map((id) => (
                 <option key={id} value={id}>
-                  Coach {id}
+                  Manager #{id}
                 </option>
               ))}
             </select>
@@ -77,22 +93,22 @@ export function OwnershipWealthTab({
         {activeCoachId ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <FieldRow
-              label={`Coaches.${activeCoachId}.Wealth`}
-              hint="Primary active personal wealth balance"
+              label={wealthMeta.label}
+              tooltip={wealthMeta.tooltip}
               dirty={dirty.isDirty(coachPtr("Wealth"))}
               onRevert={() => dirty.revertPointer(coachPtr("Wealth"))}
             >
               <NumberInput
                 value={asNumber(getVal(coachPtr("Wealth")), 0)}
                 min={0}
-                ariaLabel="Coach Wealth"
+                ariaLabel={wealthMeta.label}
                 onChange={(v) => setVal(coachPtr("Wealth"), v)}
               />
             </FieldRow>
 
             <FieldRow
-              label={`Coaches.${activeCoachId}.Rate`}
-              hint="Savings/accumulation rate (%)"
+              label={rateMeta.label}
+              tooltip={rateMeta.tooltip}
               dirty={dirty.isDirty(coachPtr("Rate"))}
               onRevert={() => dirty.revertPointer(coachPtr("Rate"))}
             >
@@ -100,19 +116,19 @@ export function OwnershipWealthTab({
                 value={asNumber(getVal(coachPtr("Rate")), 100)}
                 min={0}
                 max={200}
-                ariaLabel="Coach Rate"
+                ariaLabel={rateMeta.label}
                 onChange={(v) => setVal(coachPtr("Rate"), v)}
               />
             </FieldRow>
           </div>
         ) : (
-          <p className="text-xs text-[#9CA3AF]">No top-level Coaches object found.</p>
+          <p className="text-xs text-[#9CA3AF]">No manager wealth profile found in this save.</p>
         )}
       </SectionCard>
 
       <SectionCard
-        title="Club Ownership, Shares & Job Security"
-        description={`Thresholds: Seat ${limits.seat_pct}%, Minority ${limits.minority_pct}%, Block ${limits.block_pct}%, Majority ${limits.majority_pct}%.`}
+        title="Club Ownership & Job Security"
+        description={`Shareholding milestones: Board Seat (${limits.seat_pct}%), Minority (${limits.minority_pct}%), Blocking (${limits.block_pct}%), Majority & Unsackable (${limits.majority_pct}%).`}
       >
         <div className="mb-3 rounded border border-[#262C38] bg-[#0F1115] px-3 py-2 text-xs">
           <span className="text-[#9CA3AF]">Current Stake Tier: </span>
@@ -124,7 +140,8 @@ export function OwnershipWealthTab({
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <FieldRow
-            label="Shares (%)"
+            label={sharesMeta.label}
+            tooltip={sharesMeta.tooltip}
             dirty={dirty.isDirty(ptr("Shares"))}
             onRevert={() => dirty.revertPointer(ptr("Shares"))}
           >
@@ -132,24 +149,26 @@ export function OwnershipWealthTab({
               value={shares}
               min={0}
               max={100}
-              ariaLabel="Shares"
+              ariaLabel={sharesMeta.label}
               onChange={(v) => setVal(ptr("Shares"), v)}
             />
           </FieldRow>
 
           {(["Members", "StockShares"] as const).map((field) => {
             const p = ptr(field);
+            const meta = metaOf(field);
             return (
               <FieldRow
                 key={field}
-                label={field}
+                label={meta.label}
+                tooltip={meta.tooltip}
                 dirty={dirty.isDirty(p)}
                 onRevert={() => dirty.revertPointer(p)}
               >
                 <NumberInput
                   value={asNumber(getVal(p), 0)}
                   min={0}
-                  ariaLabel={field}
+                  ariaLabel={meta.label}
                   onChange={(v) => setVal(p, v)}
                 />
               </FieldRow>
@@ -159,10 +178,12 @@ export function OwnershipWealthTab({
           {(["KeepShares", "MadeUnsackable", "President", "SociosDeclared"] as const).map(
             (field) => {
               const p = ptr(field);
+              const meta = metaOf(field);
               return (
                 <FieldRow
                   key={field}
-                  label={field}
+                  label={meta.label}
+                  tooltip={meta.tooltip}
                   dirty={dirty.isDirty(p)}
                   onRevert={() => dirty.revertPointer(p)}
                 >
@@ -179,20 +200,20 @@ export function OwnershipWealthTab({
 
       {mode === "advanced" ? (
         <SectionCard
-          title="Advanced Ownership, Guards & Legacy Wealth"
-          description="Includes legacy Clubs.<id>.CoachWealth and share/IPO tracking."
+          title="Advanced Ownership & Protection Details"
+          description="Legacy club wealth balance, sacking protection guards, and share history."
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <FieldRow
-              label={`Clubs.${clubUid}.CoachWealth`}
-              hint="Secondary club-level wealth field (often 0)"
+              label={legacyWealthMeta.label}
+              tooltip={legacyWealthMeta.tooltip}
               dirty={dirty.isDirty(ptr("CoachWealth"))}
               onRevert={() => dirty.revertPointer(ptr("CoachWealth"))}
             >
               <NumberInput
                 value={asNumber(getVal(ptr("CoachWealth")), 0)}
                 min={0}
-                ariaLabel="Club CoachWealth"
+                ariaLabel={legacyWealthMeta.label}
                 onChange={(v) => setVal(ptr("CoachWealth"), v)}
               />
             </FieldRow>
@@ -208,16 +229,18 @@ export function OwnershipWealthTab({
               ] as const
             ).map((field) => {
               const p = ptr(field);
+              const meta = metaOf(field);
               return (
                 <FieldRow
                   key={field}
-                  label={field}
+                  label={meta.label}
+                  tooltip={meta.tooltip}
                   dirty={dirty.isDirty(p)}
                   onRevert={() => dirty.revertPointer(p)}
                 >
                   <NumberInput
                     value={asNumber(getVal(p), 0)}
-                    ariaLabel={field}
+                    ariaLabel={meta.label}
                     onChange={(v) => setVal(p, v)}
                   />
                 </FieldRow>
@@ -226,18 +249,26 @@ export function OwnershipWealthTab({
 
             {(["UnsackableBy", "GuardBy"] as const).map((field) => {
               const p = ptr(field);
+              const meta = metaOf(field);
               const raw = getVal(p);
               return (
                 <FieldRow
                   key={field}
-                  label={field}
+                  label={meta.label}
+                  tooltip={meta.tooltip}
                   dirty={dirty.isDirty(p)}
                   onRevert={() => dirty.revertPointer(p)}
                 >
                   <TextInput
-                    value={typeof raw === "string" ? raw : raw === null || raw === undefined ? null : String(raw)}
+                    value={
+                      typeof raw === "string"
+                        ? raw
+                        : raw === null || raw === undefined
+                          ? null
+                          : String(raw)
+                    }
                     nullable
-                    ariaLabel={field}
+                    ariaLabel={meta.label}
                     onChange={(v) => setVal(p, v)}
                   />
                 </FieldRow>
@@ -246,10 +277,12 @@ export function OwnershipWealthTab({
 
             {(["Listed", "WealthStarted", "WealthFromCareer"] as const).map((field) => {
               const p = ptr(field);
+              const meta = metaOf(field);
               return (
                 <FieldRow
                   key={field}
-                  label={field}
+                  label={meta.label}
+                  tooltip={meta.tooltip}
                   dirty={dirty.isDirty(p)}
                   onRevert={() => dirty.revertPointer(p)}
                 >

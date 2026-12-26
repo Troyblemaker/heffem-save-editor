@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, FileCode2, ShieldAlert, X } from "lucide-react";
 import { applyPatches, checkFmRunning, previewPatches } from "@/api/tauri";
+import { formatDiffValue, getModDisplayName, resolvePointerMeta } from "@/data/fieldMeta";
 import type {
   ApplyPatchesResponse,
   FmStatus,
@@ -9,23 +10,22 @@ import type {
   PreviewPatchesResponse,
   SyncMode,
 } from "@/types/ipc";
-import { formatValueCompact } from "@/utils/safeJson";
 
 const SYNC_MODES: readonly { value: SyncMode; label: string; desc: string }[] = [
   {
     value: "LatestAndPinned",
-    label: "Latest + Highest Pinned (Recommended)",
-    desc: "Patches tag.json, .bak, highest-seq .json.gz, and highest pinned seq in pins.txt (preserves mtimes).",
+    label: "Latest & Pinned Checkpoints (Recommended)",
+    desc: "Updates the active save along with the latest and pinned history checkpoints so edits persist when reloading FM27.",
   },
   {
     value: "ActiveDayAndPinned",
-    label: "Active Day + Highest Pinned",
-    desc: "Patches tag.json, .bak, all .json.gz on the active day stamp, plus highest pinned seq.",
+    label: "All Checkpoints on Active In-Game Day",
+    desc: "Updates the active save, every checkpoint from the current in-game day, and the latest pinned checkpoint.",
   },
   {
     value: "MainAndBakOnly",
-    label: "Main JSON & .bak Only",
-    desc: "Skips hist-*.json.gz checkpoints. Use only if you will not reload an existing .fm save.",
+    label: "Main Save File Only (Skip Checkpoints)",
+    desc: "Updates only the main save and .bak file. Use only if you will not reload an existing FM27 save.",
   },
 ];
 
@@ -33,6 +33,8 @@ export function DiffModal({
   open,
   modKind,
   tag,
+  clubName,
+  baseDoc,
   expectedSha256,
   ops,
   onClose,
@@ -41,6 +43,8 @@ export function DiffModal({
   open: boolean;
   modKind: ModKind;
   tag: string;
+  clubName?: string | null;
+  baseDoc: unknown;
   expectedSha256: string;
   ops: PatchOp[];
   onClose: () => void;
@@ -116,16 +120,17 @@ export function DiffModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Review and apply staged patches"
+      aria-label="Review and apply staged changes"
     >
       <div className="flex max-h-[88vh] w-full max-w-4xl flex-col rounded border border-[#262C38] bg-[#161920] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#262C38] px-5 py-3">
           <div>
             <h2 className="text-sm font-semibold text-[#E5E7EB]">
-              Review &amp; Apply Patches — {modKind} ({tag})
+              Review &amp; Apply Changes — {getModDisplayName(modKind)}
             </h2>
             <p className="font-mono-tabular text-xs text-[#9CA3AF]">
-              SHA-256: {expectedSha256.slice(0, 16)}... · {ops.length} patch op(s)
+              {clubName ? `${clubName} · ` : ""}
+              {tag} · {ops.length} staged change(s)
             </p>
           </div>
           <button
@@ -203,19 +208,19 @@ export function DiffModal({
 
           <div>
             <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-              Staged Diffs ({preview?.diffs.length ?? ops.length})
+              Staged Changes ({preview?.diffs.length ?? ops.length})
             </h3>
             <div className="max-h-64 overflow-auto rounded border border-[#262C38] bg-[#0F1115]">
               <table className="w-full border-collapse text-left text-xs">
                 <thead className="sticky top-0 border-b border-[#262C38] bg-[#161920] text-[11px] uppercase tracking-wider text-[#9CA3AF]">
                   <tr>
-                    <th className="px-3 py-2">JSON Pointer</th>
+                    <th className="px-3 py-2">Field</th>
                     <th className="px-2 py-2">Op</th>
                     <th className="px-3 py-2">Old</th>
                     <th className="px-3 py-2">New</th>
                   </tr>
                 </thead>
-                <tbody className="font-mono-tabular divide-y divide-[#262C38]/60">
+                <tbody className="divide-y divide-[#262C38]/60">
                   {loading ? (
                     <tr>
                       <td colSpan={4} className="px-3 py-4 text-center text-[#9CA3AF]">
@@ -223,18 +228,31 @@ export function DiffModal({
                       </td>
                     </tr>
                   ) : preview ? (
-                    preview.diffs.map((d, idx) => (
-                      <tr key={`${d.pointer}-${idx}`} className="hover:bg-[#161920]/70">
-                        <td className="px-3 py-1.5 text-[#E5E7EB]">{d.pointer}</td>
-                        <td className="px-2 py-1.5 uppercase text-[#9CA3AF]">{d.op}</td>
-                        <td className="px-3 py-1.5 text-[#9CA3AF]">
-                          {formatValueCompact(d.old_value)}
-                        </td>
-                        <td className="px-3 py-1.5 text-[#7AC79E]">
-                          {formatValueCompact(d.new_value)}
-                        </td>
-                      </tr>
-                    ))
+                    preview.diffs.map((d, idx) => {
+                      const resolved = resolvePointerMeta(modKind, d.pointer, baseDoc);
+                      return (
+                        <tr key={`${d.pointer}-${idx}`} className="hover:bg-[#161920]/70">
+                          <td className="max-w-md px-3 py-1.5" title={d.pointer}>
+                            <div className="text-[#E5E7EB]">
+                              <span className="text-[#9CA3AF]">{resolved.group} → </span>
+                              <span className="font-medium">{resolved.label}</span>
+                            </div>
+                            <div className="font-mono-tabular truncate text-[10px] text-[#9CA3AF]/70">
+                              {d.pointer}
+                            </div>
+                          </td>
+                          <td className="font-mono-tabular px-2 py-1.5 uppercase text-[#9CA3AF]">
+                            {d.op}
+                          </td>
+                          <td className="font-mono-tabular px-3 py-1.5 text-[#9CA3AF]">
+                            {formatDiffValue(modKind, d.pointer, d.old_value)}
+                          </td>
+                          <td className="font-mono-tabular px-3 py-1.5 text-[#7AC79E]">
+                            {formatDiffValue(modKind, d.pointer, d.new_value)}
+                          </td>
+                        </tr>
+                      );
+                    })
                   ) : null}
                 </tbody>
               </table>
@@ -244,7 +262,7 @@ export function DiffModal({
           {preview ? (
             <div>
               <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                Target Files ({preview.target_files.length}) — Backup Created Automatically First
+                Files to Update ({preview.target_files.length}) — Automatic Backup Created First
               </h3>
               <ul className="font-mono-tabular space-y-1 rounded border border-[#262C38] bg-[#0F1115] p-2.5 text-[11px] text-[#9CA3AF]">
                 {preview.target_files.map((f) => (
